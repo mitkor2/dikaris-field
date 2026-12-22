@@ -286,5 +286,9 @@
 "Saving map": "Salvataggio della mappa",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Riquadri della mappa non scaricati: {bad} di {n}. Riprovi con una connessione.",
 "Area is available offline": "La zona è disponibile offline",
-"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SO,O,NO"
+"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SO,O,NO",
+"Install app": "Installa app",
+"App is installed": "L’app è installata",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Tocchi il pulsante di condivisione del browser e scelga «Aggiungi alla schermata Home». I casi creati nel browser non passano all’app: li esporti prima.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Apra il menu del browser e scelga «Installa app» o «Aggiungi a schermata Home»."
 }

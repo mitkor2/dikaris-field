@@ -286,5 +286,9 @@
 "Saving map": "Tallennetaan karttaa",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Karttaruutuja hakematta: {bad}/{n}. Yritä uudelleen, kun verkkoyhteys toimii.",
 "Area is available offline": "Alue on käytettävissä offline-tilassa",
-"N,NE,E,SE,S,SW,W,NW": "P,KO,I,KA,E,LO,L,LU"
+"N,NE,E,SE,S,SW,W,NW": "P,KO,I,KA,E,LO,L,LU",
+"Install app": "Asenna sovellus",
+"App is installed": "Sovellus on asennettu",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Napauta selaimen jakopainiketta ja valitse ”Lisää Koti-valikkoon”. Selaimessa luodut tapaukset eivät siirry sovellukseen: vie ne ensin.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Avaa selaimen valikko ja valitse ”Asenna sovellus” tai ”Lisää aloitusnäytölle”."
 }

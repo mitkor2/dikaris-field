@@ -286,5 +286,9 @@
 "Saving map": "Saglabā karti",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Neielādētie kartes fragmenti: {bad} no {n}. Mēģiniet vēlreiz ar interneta savienojumu.",
 "Area is available offline": "Apgabals ir pieejams bezsaistē",
-"N,NE,E,SE,S,SW,W,NW": "Z,ZA,A,DA,D,DR,R,ZR"
+"N,NE,E,SE,S,SW,W,NW": "Z,ZA,A,DA,D,DR,R,ZR",
+"Install app": "Instalēt lietotni",
+"App is installed": "Lietotne ir instalēta",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Pieskarieties pārlūka kopīgošanas pogai un izvēlieties “Pievienot sākuma ekrānam”. Pārlūkā izveidotās lietas netiek pārnestas uz lietotni: vispirms eksportējiet tās.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Atveriet pārlūka izvēlni un izvēlieties “Instalēt lietotni” vai “Pievienot sākuma ekrānam”."
 }

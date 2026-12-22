@@ -286,5 +286,9 @@
 "Saving map": "Qed tiġi ssejvjata l-mappa",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Partijiet tal-mappa li ma tniżżlux: {bad} minn {n}. Erġa’ pprova b’konnessjoni.",
 "Area is available offline": "Iż-żona hija disponibbli offline",
-"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SW,W,NW"
+"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SW,W,NW",
+"Install app": "Installa l-app",
+"App is installed": "L-app hija installata",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Agħfas il-buttuna tal-qsim tal-browser u agħżel “Żid mal-Iskrin Ewlieni”. Il-każijiet maħluqa fil-browser ma jgħaddux għall-app: esportahom l-ewwel.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Iftaħ il-menu tal-browser u agħżel “Installa l-app” jew “Żid mal-iskrin ewlieni”."
 }

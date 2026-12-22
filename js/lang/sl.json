@@ -286,5 +286,9 @@
 "Saving map": "Shranjevanje zemljevida",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Deli zemljevida, ki niso bili preneseni: {bad} od {n}. Poskusite znova z internetno povezavo.",
 "Area is available offline": "Območje je na voljo brez povezave",
-"N,NE,E,SE,S,SW,W,NW": "S,SV,V,JV,J,JZ,Z,SZ"
+"N,NE,E,SE,S,SW,W,NW": "S,SV,V,JV,J,JZ,Z,SZ",
+"Install app": "Namesti aplikacijo",
+"App is installed": "Aplikacija je nameščena",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Tapnite gumb za skupno rabo v brskalniku in izberite »Dodaj na začetni zaslon«. Zadeve, ustvarjene v brskalniku, se ne prenesejo v aplikacijo: najprej jih izvozite.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Odprite meni brskalnika in izberite »Namesti aplikacijo« ali »Dodaj na začetni zaslon«."
 }

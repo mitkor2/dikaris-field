@@ -286,5 +286,9 @@
 "Saving map": "Karte wird gespeichert",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Nicht geladene Kartenkacheln: {bad} von {n}. Versuchen Sie es mit Internetverbindung erneut.",
 "Area is available offline": "Gebiet ist offline verfügbar",
-"N,NE,E,SE,S,SW,W,NW": "N,NO,O,SO,S,SW,W,NW"
+"N,NE,E,SE,S,SW,W,NW": "N,NO,O,SO,S,SW,W,NW",
+"Install app": "App installieren",
+"App is installed": "App ist installiert",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Tippen Sie auf die Teilen-Schaltfläche des Browsers und wählen Sie „Zum Home-Bildschirm“. Im Browser angelegte Fälle werden nicht in die App übernommen: Exportieren Sie sie zuerst.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Öffnen Sie das Browsermenü und wählen Sie „App installieren“ oder „Zum Startbildschirm hinzufügen“."
 }

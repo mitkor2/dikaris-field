@@ -286,5 +286,9 @@
 "Saving map": "Kaardi salvestamine",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Alla laadimata kaardipaane: {bad}, kokku {n}. Proovige internetiühendusega uuesti.",
 "Area is available offline": "Piirkond on võrguühenduseta saadaval",
-"N,NE,E,SE,S,SW,W,NW": "P,KI,I,KA,L,ED,LÄ,LO"
+"N,NE,E,SE,S,SW,W,NW": "P,KI,I,KA,L,ED,LÄ,LO",
+"Install app": "Installi rakendus",
+"App is installed": "Rakendus on installitud",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Puudutage brauseri jagamisnuppu ja valige „Lisa avakuvale“. Brauseris loodud juhtumid rakendusse üle ei tule: eksportige need enne.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Avage brauseri menüü ja valige „Installi rakendus“ või „Lisa avakuvale“."
 }

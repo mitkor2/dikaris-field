@@ -286,5 +286,9 @@
 "Saving map": "Se salvează harta",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Porțiuni de hartă nedescărcate: {bad} din {n}. Încercați din nou cu conexiune la internet.",
 "Area is available offline": "Zona este disponibilă offline",
-"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SV,V,NV"
+"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SV,V,NV",
+"Install app": "Instalați aplicația",
+"App is installed": "Aplicația este instalată",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Atingeți butonul de partajare al browserului și alegeți „Adaugă la ecranul principal”. Cazurile create în browser nu trec în aplicație: exportați-le mai întâi.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Deschideți meniul browserului și alegeți „Instalează aplicația” sau „Adaugă la ecranul de pornire”."
 }

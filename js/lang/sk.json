@@ -286,5 +286,9 @@
 "Saving map": "Ukladá sa mapa",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Nestiahnuté mapové dlaždice: {bad} z {n}. Skúste to znova s pripojením na internet.",
 "Area is available offline": "Oblasť je dostupná offline",
-"N,NE,E,SE,S,SW,W,NW": "S,SV,V,JV,J,JZ,Z,SZ"
+"N,NE,E,SE,S,SW,W,NW": "S,SV,V,JV,J,JZ,Z,SZ",
+"Install app": "Inštalovať aplikáciu",
+"App is installed": "Aplikácia je nainštalovaná",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Ťuknite na tlačidlo zdieľania v prehliadači a vyberte „Pridať na plochu“. Prípady vytvorené v prehliadači sa do aplikácie neprenesú: najprv ich exportujte.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Otvorte ponuku prehliadača a vyberte „Inštalovať aplikáciu“ alebo „Pridať na plochu“."
 }

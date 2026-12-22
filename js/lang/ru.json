@@ -286,5 +286,9 @@
 "Saving map": "Сохранение карты",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Не загружено фрагментов карты: {bad} из {n}. Повторите попытку при подключении к интернету.",
 "Area is available offline": "Район доступен офлайн",
-"N,NE,E,SE,S,SW,W,NW": "С,СВ,В,ЮВ,Ю,ЮЗ,З,СЗ"
+"N,NE,E,SE,S,SW,W,NW": "С,СВ,В,ЮВ,Ю,ЮЗ,З,СЗ",
+"Install app": "Установить",
+"App is installed": "Приложение установлено",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Нажмите кнопку «Поделиться» в браузере и выберите «На экран „Домой“». Дела, созданные в браузере, не переносятся в приложение: сначала экспортируйте их.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран»."
 }

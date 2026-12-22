@@ -286,5 +286,9 @@
 "Saving map": "Vistar kort",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Kortareitir sem ekki náðust: {bad} af {n}. Reyndu aftur með nettengingu.",
 "Area is available offline": "Svæðið er tiltækt án nettengingar",
-"N,NE,E,SE,S,SW,W,NW": "N,NA,A,SA,S,SV,V,NV"
+"N,NE,E,SE,S,SW,W,NW": "N,NA,A,SA,S,SV,V,NV",
+"Install app": "Setja upp forrit",
+"App is installed": "Forritið er uppsett",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Ýttu á deilihnapp vafrans og veldu „Bæta á heimaskjá“. Mál sem voru stofnuð í vafranum flytjast ekki í forritið: flyttu þau fyrst út.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Opnaðu valmynd vafrans og veldu „Setja upp forrit“ eða „Bæta á heimaskjá“."
 }

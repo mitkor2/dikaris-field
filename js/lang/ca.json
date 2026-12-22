@@ -286,5 +286,9 @@
 "Saving map": "S’està desant el mapa",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Tessel·les del mapa no obtingudes: {bad} de {n}. Torneu-ho a provar amb connexió.",
 "Area is available offline": "La zona està disponible sense connexió",
-"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SO,O,NO"
+"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SO,O,NO",
+"Install app": "Instal·la l’aplicació",
+"App is installed": "L’aplicació està instal·lada",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Toqueu el botó de compartir del navegador i trieu «Afegeix a la pantalla d’inici». Els casos creats al navegador no passen a l’aplicació: exporteu-los abans.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Obriu el menú del navegador i trieu «Instal·la l’aplicació» o «Afegeix a la pantalla d’inici»."
 }

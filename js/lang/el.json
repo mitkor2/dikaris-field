@@ -286,5 +286,9 @@
 "Saving map": "Αποθήκευση χάρτη",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Τμήματα χάρτη που δεν λήφθηκαν: {bad} από {n}. Δοκιμάστε ξανά με σύνδεση.",
 "Area is available offline": "Η περιοχή είναι διαθέσιμη εκτός σύνδεσης",
-"N,NE,E,SE,S,SW,W,NW": "Β,ΒΑ,Α,ΝΑ,Ν,ΝΔ,Δ,ΒΔ"
+"N,NE,E,SE,S,SW,W,NW": "Β,ΒΑ,Α,ΝΑ,Ν,ΝΔ,Δ,ΒΔ",
+"Install app": "Εγκατάσταση",
+"App is installed": "Η εφαρμογή έχει εγκατασταθεί",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Πατήστε το κουμπί κοινής χρήσης του προγράμματος περιήγησης και επιλέξτε «Προσθήκη στην οθόνη Αφετηρίας». Οι υποθέσεις που δημιουργήθηκαν στο πρόγραμμα περιήγησης δεν μεταφέρονται στην εφαρμογή: εξαγάγετέ τες πρώτα.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Ανοίξτε το μενού του προγράμματος περιήγησης και επιλέξτε «Εγκατάσταση εφαρμογής» ή «Προσθήκη στην αρχική οθόνη»."
 }

@@ -286,5 +286,9 @@
 "Saving map": "Išsaugomas žemėlapis",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Neatsisiųstos žemėlapio plytelės: {bad} iš {n}. Bandykite dar kartą prisijungę prie interneto.",
 "Area is available offline": "Sritis pasiekiama neprisijungus",
-"N,NE,E,SE,S,SW,W,NW": "Š,ŠR,R,PR,P,PV,V,ŠV"
+"N,NE,E,SE,S,SW,W,NW": "Š,ŠR,R,PR,P,PV,V,ŠV",
+"Install app": "Įdiegti programą",
+"App is installed": "Programa įdiegta",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Bakstelėkite naršyklės bendrinimo mygtuką ir pasirinkite „Įtraukti į pradžios ekraną“. Naršyklėje sukurtos bylos į programą neperkeliamos: pirmiausia jas eksportuokite.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Atidarykite naršyklės meniu ir pasirinkite „Įdiegti programą“ arba „Pridėti prie pagrindinio ekrano“."
 }

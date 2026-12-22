@@ -286,5 +286,9 @@
 "Saving map": "Po ruhet harta",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Pjesë harte të pashkarkuara: {bad} nga {n}. Provoni përsëri me lidhje interneti.",
 "Area is available offline": "Zona është e disponueshme jashtë linje",
-"N,NE,E,SE,S,SW,W,NW": "V,VL,L,JL,J,JP,P,VP"
+"N,NE,E,SE,S,SW,W,NW": "V,VL,L,JL,J,JP,P,VP",
+"Install app": "Instalo aplikacionin",
+"App is installed": "Aplikacioni është instaluar",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Prekni butonin e ndarjes në shfletues dhe zgjidhni “Shto në ekranin bazë”. Rastet e krijuara në shfletues nuk kalojnë në aplikacion: eksportojini më parë.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Hapni menynë e shfletuesit dhe zgjidhni “Instalo aplikacionin” ose “Shto në ekranin bazë”."
 }

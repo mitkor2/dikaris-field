@@ -427,6 +427,18 @@ async function fileTab(k) {
 }
 function download(file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 
+// ---------- install ----------
+// Android and desktop browsers hand over their install prompt; iPhones only allow it by hand.
+let installPrompt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('appinstalled', () => { installPrompt = null; toast(L('App is geïnstalleerd', 'App is installed')); });
+async function installApp() {
+  if (installPrompt) { const p = installPrompt; installPrompt = null; await p.prompt(); return; } // a prompt works only once
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  await sheet(`<h2>${L('App installeren', 'Install app')}</h2><p>${ios ? L('Tik op de deelknop van de browser en kies “Zet op beginscherm”. Zaken uit de browser gaan niet mee naar de app: exporteer ze eerst.', 'Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.') : L('Open het menu van de browser en kies “App installeren” of “Toevoegen aan startscherm”.', 'Open the browser menu and choose “Install app” or “Add to Home screen”.')}</p><div class="row"><button class="btn" value="ok">${L('Sluiten', 'Close')}</button></div>`);
+}
+
 // ---------- settings ----------
 async function settingsPage() {
   const est = await navigator.storage?.estimate?.() || {}, kept = await navigator.storage?.persisted?.(), ready = !!(await navigator.serviceWorker?.getRegistration())?.active, tiles = await caches.open('df-tiles').then(c => c.keys()).then(x => x.length, () => 0);
@@ -438,7 +450,9 @@ async function settingsPage() {
     <p class="hint">${L('Telefoons wijzen naar het magnetische noorden. Vul de declinatie van uw gebied in om richtingen naar het ware noorden om te rekenen. Laat 0 staan als u die niet kent.', 'Phones point to magnetic north. Enter the declination for your area to convert bearings to true north. Leave it at 0 if you do not know it.')}</p>
     <button class="btn wide">${L('Bewaren', 'Save')}</button></form><p class="kicker">${L('Dit toestel', 'This device')}</p>
     <dl><dt>${L('Offline gebruik', 'Offline use')}</dt><dd>${ready ? L('Klaar', 'Ready') : L('Nog niet klaar: open de app één keer met internet', 'Not ready: open the app once with a connection')}</dd><dt>${L('Opslag', 'Storage')}</dt><dd>${num((est.usage || 0) / 1e6, 1)} MB ${L('gebruikt', 'used')}</dd><dt>${L('Bewaarzekerheid', 'Protection')}</dt><dd>${kept ? L('Browser ruimt niets zelf op', 'Browser will not clear data by itself') : L('Browser kan data opruimen. Installeer de app op het beginscherm en exporteer vaak.', 'Browser may clear data. Install the app on the home screen and export often.')}</dd><dt>${L('Kaartdelen', 'Map tiles')}</dt><dd>${num(tiles)}</dd></dl>
-    ${tiles ? `<button class="btn ghost" id="ct">${L('Kaartdelen wissen', 'Clear map tiles')}</button>` : ''}</main>` + homeNav('settings');
+    ${tiles ? `<button class="btn ghost" id="ct">${L('Kaartdelen wissen', 'Clear map tiles')}</button>` : ''}
+    ${installed() ? `<p class="hint">${L('App is geïnstalleerd', 'App is installed')}</p>` : `<button class="btn gold wide" id="inst">${L('App installeren', 'Install app')}</button>`}</main>` + homeNav('settings');
+  if ($('#inst')) $('#inst').onclick = guard(installApp);
   wireCase(null, false); watchDirty($('#f'));
   $('#f').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), v = parseFloat(d.decl.replace(',', '.') || 0); if (!(Math.abs(v) <= 180)) return toast(L('Declinatie moet een getal zijn.', 'Declination must be a number.'), true); settings.name = d.name.trim(); settings.lang = d.lang; settings.decl = v; settings.readings = +d.readings; await loadLang(); dirty = false; toast(L('Bewaard', 'Saved')); go('#/'); };
   if ($('#ct')) $('#ct').onclick = async () => { await caches.delete('df-tiles'); route(); };

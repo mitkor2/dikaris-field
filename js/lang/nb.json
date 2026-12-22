@@ -286,5 +286,9 @@
 "Saving map": "Lagrer kart",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Kartfliser som ikke ble hentet: {bad} av {n}. Prøv igjen med internettforbindelse.",
 "Area is available offline": "Området er tilgjengelig frakoblet",
-"N,NE,E,SE,S,SW,W,NW": "N,NØ,Ø,SØ,S,SV,V,NV"
+"N,NE,E,SE,S,SW,W,NW": "N,NØ,Ø,SØ,S,SV,V,NV",
+"Install app": "Installer app",
+"App is installed": "Appen er installert",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Trykk på delingsknappen i nettleseren og velg «Legg til på Hjem-skjerm». Saker opprettet i nettleseren blir ikke med over i appen: eksporter dem først.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Åpne nettlesermenyen og velg «Installer app» eller «Legg til på startskjermen»."
 }

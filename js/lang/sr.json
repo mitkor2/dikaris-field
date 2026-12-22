@@ -286,5 +286,9 @@
 "Saving map": "Чување мапе",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Делови мапе који нису преузети: {bad} од {n}. Покушајте поново уз интернет везу.",
 "Area is available offline": "Подручје је доступно ван мреже",
-"N,NE,E,SE,S,SW,W,NW": "С,СИ,И,ЈИ,Ј,ЈЗ,З,СЗ"
+"N,NE,E,SE,S,SW,W,NW": "С,СИ,И,ЈИ,Ј,ЈЗ,З,СЗ",
+"Install app": "Инсталирај апликацију",
+"App is installed": "Апликација је инсталирана",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Додирните дугме за дељење у прегледачу и изаберите „Додај на почетни екран“. Случајеви из прегледача не прелазе у апликацију: прво их извезите.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Отворите мени прегледача и изаберите „Инсталирај апликацију“ или „Додај на почетни екран“."
 }

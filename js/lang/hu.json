@@ -286,5 +286,9 @@
 "Saving map": "Térkép mentése",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Nem letöltött térképcsempék: {bad} / {n}. Próbálja újra internetkapcsolattal.",
 "Area is available offline": "A terület offline elérhető",
-"N,NE,E,SE,S,SW,W,NW": "É,ÉK,K,DK,D,DNy,Ny,ÉNy"
+"N,NE,E,SE,S,SW,W,NW": "É,ÉK,K,DK,D,DNy,Ny,ÉNy",
+"Install app": "App telepítése",
+"App is installed": "Az alkalmazás telepítve van",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Koppintson a böngésző megosztás gombjára, majd válassza a „Főképernyőhöz adás” lehetőséget. A böngészőben létrehozott ügyek nem kerülnek át az alkalmazásba: előbb exportálja őket.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Nyissa meg a böngésző menüjét, és válassza az „Alkalmazás telepítése” vagy a „Hozzáadás a kezdőképernyőhöz” lehetőséget."
 }

@@ -286,5 +286,9 @@
 "Saving map": "Harita kaydediliyor",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Alınamayan harita parçaları: {bad} / {n}. İnternet bağlantısıyla yeniden deneyin.",
 "Area is available offline": "Bölge çevrimdışı kullanılabilir",
-"N,NE,E,SE,S,SW,W,NW": "K,KD,D,GD,G,GB,B,KB"
+"N,NE,E,SE,S,SW,W,NW": "K,KD,D,GD,G,GB,B,KB",
+"Install app": "Uygulamayı yükle",
+"App is installed": "Uygulama yüklü",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Tarayıcının paylaş düğmesine dokunun ve “Ana Ekrana Ekle” seçeneğini belirleyin. Tarayıcıda oluşturulan vakalar uygulamaya aktarılmaz: önce onları dışa aktarın.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Tarayıcı menüsünü açın ve “Uygulamayı yükle” veya “Ana ekrana ekle” seçeneğini belirleyin."
 }

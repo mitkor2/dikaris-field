@@ -286,5 +286,9 @@
 "Saving map": "Sparar karta",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Kartrutor som inte hämtades: {bad} av {n}. Försök igen med internetanslutning.",
 "Area is available offline": "Området är tillgängligt offline",
-"N,NE,E,SE,S,SW,W,NW": "N,NO,O,SO,S,SV,V,NV"
+"N,NE,E,SE,S,SW,W,NW": "N,NO,O,SO,S,SV,V,NV",
+"Install app": "Installera appen",
+"App is installed": "Appen är installerad",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Tryck på webbläsarens delningsknapp och välj ”Lägg till på hemskärmen”. Ärenden som skapats i webbläsaren följer inte med till appen: exportera dem först.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Öppna webbläsarens meny och välj ”Installera app” eller ”Lägg till på startskärmen”."
 }

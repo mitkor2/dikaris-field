@@ -1,5 +1,5 @@
 // Raise VERSION with every release: that is what makes phones fetch the new files.
-const VERSION = 'df-app-3';
+const VERSION = 'df-app-4';
 const SHELL = ['./', 'app.css', 'manifest.webmanifest', 'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/jspdf.js',
   ...['app', 'ui', 'geo', 'store', 'zip', 'sensors', 'camera', 'map', 'export', 'labels', 'demo', 'pdf', 'plan'].map(f => `js/${f}.js`),
   ...'sq be bs bg ca cs da de et el es fr ga hr is it lv lb lt hu mk mt nb pl pt ro ru sr sk sl fi sv tr uk'.split(' ').map(l => `js/lang/${l}.json`),

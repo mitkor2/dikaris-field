@@ -286,5 +286,9 @@
 "Saving map": "Kaart gëtt gespäichert",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Net erofgeluede Kaartekachelen: {bad} vun {n}. Probéiert et nach eng Kéier mat enger Internetverbindung.",
 "Area is available offline": "D'Gebitt ass offline disponibel",
-"N,NE,E,SE,S,SW,W,NW": "N,NO,O,SO,S,SW,W,NW"
+"N,NE,E,SE,S,SW,W,NW": "N,NO,O,SO,S,SW,W,NW",
+"Install app": "App installéieren",
+"App is installed": "D’App ass installéiert",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Tippt op de Knäppche fir ze deelen am Browser a wielt „Op den Startschierm“. Fäll aus dem Browser ginn net an d’App iwwerholl: exportéiert se fir d’éischt.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Maacht de Menü vum Browser op a wielt „App installéieren“ oder „Op de Startschierm“."
 }

@@ -286,5 +286,9 @@
 "Saving map": "Léarscáil á sábháil",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Tíleanna léarscáile nár íoslódáladh: {bad} as {n}. Bain triail eile as le nasc idirlín.",
 "Area is available offline": "Tá an ceantar ar fáil as líne",
-"N,NE,E,SE,S,SW,W,NW": "T,OT,O,OD,D,ID,I,IT"
+"N,NE,E,SE,S,SW,W,NW": "T,OT,O,OD,D,ID,I,IT",
+"Install app": "Suiteáil an aip",
+"App is installed": "Tá an aip suiteáilte",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Tapáil cnaipe comhroinnte an bhrabhsálaí agus roghnaigh “Cuir leis an scáileán baile”. Ní aistrítear cásanna a cruthaíodh sa bhrabhsálaí chuig an aip: easpórtáil iad ar dtús.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Oscail roghchlár an bhrabhsálaí agus roghnaigh “Suiteáil an aip” nó “Cuir leis an scáileán baile”."
 }

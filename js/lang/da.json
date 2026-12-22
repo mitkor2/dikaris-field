@@ -286,5 +286,9 @@
 "Saving map": "Gemmer kort",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Kortfelter, der ikke blev hentet: {bad} af {n}. Prøv igen med internetforbindelse.",
 "Area is available offline": "Området er tilgængeligt offline",
-"N,NE,E,SE,S,SW,W,NW": "N,NØ,Ø,SØ,S,SV,V,NV"
+"N,NE,E,SE,S,SW,W,NW": "N,NØ,Ø,SØ,S,SV,V,NV",
+"Install app": "Installer app",
+"App is installed": "Appen er installeret",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Tryk på browserens deleknap, og vælg “Føj til hjemmeskærm”. Sager oprettet i browseren følger ikke med over i appen: eksportér dem først.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Åbn browserens menu, og vælg “Installer app” eller “Føj til startskærm”."
 }

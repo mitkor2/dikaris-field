@@ -286,5 +286,9 @@
 "Saving map": "A guardar o mapa",
 "Map tiles not fetched: {bad} of {n}. Try again with a connection.": "Mosaicos do mapa não obtidos: {bad} de {n}. Tente novamente com ligação à Internet.",
 "Area is available offline": "A zona está disponível offline",
-"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SO,O,NO"
+"N,NE,E,SE,S,SW,W,NW": "N,NE,E,SE,S,SO,O,NO",
+"Install app": "Instalar aplicação",
+"App is installed": "A aplicação está instalada",
+"Tap the browser’s share button and choose “Add to Home Screen”. Cases made in the browser do not move to the app: export them first.": "Toque no botão de partilha do navegador e escolha «Adicionar ao ecrã principal». Os casos criados no navegador não passam para a aplicação: exporte-os primeiro.",
+"Open the browser menu and choose “Install app” or “Add to Home screen”.": "Abra o menu do navegador e escolha «Instalar aplicação» ou «Adicionar ao ecrã principal»."
 }
