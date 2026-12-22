@@ -1,6 +1,7 @@
 // Report as a real PDF file, made on the device: works offline and in every language of the app.
 import { L, coord, when, num, degs, cardinal } from './ui.js';
-import { facts, sitePlan, LOGO, checkText, fileName } from './export.js';
+import { sitePlan } from './plan.js';
+import { facts, LOGO, checkText, fileName } from './export.js';
 import { typeName, catName, actionName } from './labels.js';
 import * as store from './store.js';
 
@@ -9,9 +10,9 @@ const b64 = async u => { const a = new Uint8Array(await (await fetch(u)).arrayBu
 // The font holds Latin, Greek and Cyrillic. Anything else gets a visible replacement mark, not a silent gap.
 const clean = s => String(s ?? '').normalize('NFC').replace(/[\u202F\u2009\u00A0\t]/g, ' ').replace(/\r/g, '').replace(/→/g, '–').replace(/[^\n\u0020-\u024F\u0300-\u045F\u0490\u0491\u1E00-\u1EFF\u2010-\u2027\u2030\u2032\u2033\u2039\u203A\u20AC\u2116\u2122\u2212]/gu, '\uFFFD');
 
-async function drawn(svg, w, h) { // SVG -> PNG
+async function drawn(svg, w, h, type = 'image/png') { // SVG -> picture
   const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode();
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h); return c.toDataURL('image/png');
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h); return c.toDataURL(type, 0.9);
 }
 async function shrunk(blob, max = 1500) {
   const b = await createImageBitmap(blob), k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
@@ -42,11 +43,11 @@ export async function buildPdf(kase, items, log) {
   pairs([[L('Onderzoeker', 'Investigator'), kase.by], [L('Gebied', 'Area'), kase.area || '–'], [L('Geopend', 'Opened'), when(kase.createdAt)], [L('Status', 'Status'), kase.closed ? `${L('Gesloten', 'Closed')} ${when(kase.closed)}` : L('Open', 'Open')], [L('Vastleggingen', 'Records'), items.length]]);
   if (kase.note) text(kase.note, { gap: 2 });
 
-  const plan = sitePlan(items);
+  const plan = await sitePlan(items);
   if (plan) {
     const [, , pw, ph] = plan.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), h = W * ph / pw;
     head(L('Situatieschets', 'Site plan')); need(h);
-    d.addImage(await drawn(plan.replace('<svg class="plan"', `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" font-family="Arial,Helvetica,sans-serif" font-size="12"`), pw * 2, Math.round(ph * 2)), 'PNG', X, y, W, h);
+    d.addImage(await drawn(plan.replace('<svg class="plan"', `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" font-family="Arial,Helvetica,sans-serif" font-size="12"`), pw * 2, ph * 2, 'image/jpeg'), 'JPEG', X, y, W, h);
     d.setDrawColor(201, 204, 196); d.setLineWidth(0.2); d.rect(X, y, W, h); y += h + 3;
   }
   head(L('Vastleggingen', 'Records'));

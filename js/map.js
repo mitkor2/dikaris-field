@@ -16,7 +16,7 @@ export const LAYERS = {
   photo: { name: () => L('Luchtfoto Nederland', 'Netherlands aerial photo'), url: 'https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', max: 21, attr: PDOK, save: true, nl: true },
   none: { name: () => L('Geen achtergrond', 'No background') },
 };
-const inNL = p => p.lat > 50.7 && p.lat < 53.6 && p.lon > 3.3 && p.lon < 7.25;
+export const inNL = p => p.lat > 50.7 && p.lat < 53.6 && p.lon > 3.3 && p.lon < 7.25;
 
 export function createMap(el, { items, onpick, center }) {
   const m = Lf.map(el, { zoomControl: false, attributionControl: true, maxZoom: 21 }); m.attributionControl.setPrefix(false);

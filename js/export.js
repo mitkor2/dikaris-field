@@ -1,6 +1,7 @@
 import { esc, L, coord, when, dist, gpsDist, degs, cardinal, num, lang } from './ui.js';
-import { toRD, pathLength, stackIndex } from './geo.js';
+import { toRD, pathLength } from './geo.js';
 import { makeZip, readZip } from './zip.js';
+import { sitePlan } from './plan.js';
 import * as store from './store.js';
 import { TYPES, typeName, catName, actionName, describeProblems } from './labels.js';
 
@@ -38,22 +39,6 @@ export function gpx(kase, items) {
     items.filter(i => i.pts && !i.withdrawn).map(i => `<trk><name>${i.no} ${esc(i.title)}</name>${segments(i.pts).map(s => `<trkseg>${s.map(p => `<trkpt ${t(p)}><time>${p.ts}</time></trkpt>`).join('')}</trkseg>`).join('')}</trk>`).join('\n') + '\n</gpx>';
 }
 
-// Schematic site plan, drawn from the coordinates: needs no map tiles and no connection.
-export function sitePlan(items) {
-  const live = items.filter(i => !i.withdrawn), all = live.flatMap(i => [i.pos, i.dist?.a, i.dist?.b, ...(i.pts || [])]).filter(Boolean);
-  if (all.length < 2) return '';
-  const la = all.map(p => p.lat), lo = all.map(p => p.lon), c = Math.cos((Math.min(...la) + Math.max(...la)) / 2 * Math.PI / 180), M = 111320;
-  const lo0 = Math.min(...lo), lo1 = Math.max(...lo), la0 = Math.min(...la), la1 = Math.max(...la), wm = Math.max((lo1 - lo0) * c * M, 5), hm = Math.max((la1 - la0) * M, 5);
-  const x0 = (lo0 + lo1) / 2 - wm / 2 / c / M, y1 = (la0 + la1) / 2 + hm / 2 / M; // centred, also when all points are close together
-  const k = Math.min(640 / wm, 380 / hm), W = 720, H = hm * k + 110, ox = (W - wm * k) / 2, P = p => [((p.lon - x0) * c * M * k + ox).toFixed(1), ((y1 - p.lat) * M * k + 40).toFixed(1)];
-  const nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].filter(n => n * k <= 200).at(-1) || 1;
-  return `<svg class="plan" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="${L('Situatieschets', 'Site plan')}">
-    ${live.filter(i => i.pts).flatMap(i => segments(i.pts)).map(s => `<polyline points="${s.map(p => P(p).join()).join(' ')}" fill="none" stroke="#3D4C36" stroke-width="2" stroke-dasharray="5 4"/>`).join('')}
-    ${live.filter(i => i.dist?.a).map(i => { const [a, b] = [P(i.dist.a), P(i.dist.b)]; return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#0D1D2C"/><text x="${(+a[0] + +b[0]) / 2 + 6}" y="${(+a[1] + +b[1]) / 2 - 6}">${gpsDist(i.dist.m)}</text>`; }).join('')}
-    ${live.filter(i => i.pos).map(i => { const [x0, y] = P(i.pos), x = +x0 + 24 * stackIndex(live, i); return `<rect x="${x - 11}" y="${y - 11}" width="22" height="22" fill="#E8B625" stroke="#0D1D2C"/><text x="${x}" y="${+y + 4.5}" text-anchor="middle" font-weight="600">${i.no}</text>`; }).join('')}
-    <path d="M30 ${H - 22}v6h${nice * k}v-6" fill="none" stroke="#0D1D2C"/><text x="30" y="${H - 28}">${gpsDist(nice)}</text>
-    <path d="M${W - 30} 46V14m-6 8 6-8 6 8" fill="none" stroke="#0D1D2C"/><text x="${W - 30}" y="62" text-anchor="middle">N</text></svg>`;
-}
 const posSrc = s => ({ gps: 'GPS', 'gps-avg': L('GPS, gemiddeld', 'GPS, averaged'), map: L('op kaart geplaatst', 'placed on map') })[s] || s;
 export const method = m => ({ gps: L('GPS-posities', 'GPS positions'), photo: L('Foto met referentiemaat', 'Photo with reference scale'), manual: L('Gemeten met laser of meetlint', 'Measured with laser or tape') })[m] || m;
 export function facts(i) {
@@ -78,7 +63,7 @@ export function facts(i) {
 export const checkText = c => c.ok ? L('Controle geslaagd. Alles komt overeen met de vingerafdruk. Logregels: {e}, foto’s: {p}.', 'Check passed. Everything matches its fingerprint. Log entries: {e}, photos: {p}.', { e: c.entries, p: c.photos }) : L('Controle NIET geslaagd: {p}', 'Check FAILED: {p}', { p: describeProblems(c.problems) });
 export const fileName = (kase, ext) => `${(kase.ref || 'case').replace(/[^\p{L}\p{N}_.-]+/gu, '-')}_${new Date().toISOString().slice(0, 10)}.${ext}`;
 export async function report(kase, items, log, check, src) {
-  const dl = r => `<dl>${r.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
+  const plan = await sitePlan(items), dl = r => `<dl>${r.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
   return `<!doctype html><html lang="${lang()}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(kase.ref)}</title><style>
   @font-face{font-family:"JUST Sans";src:url(assets/just-sans-400.woff2)}@font-face{font-family:"JUST Sans";font-weight:600;src:url(assets/just-sans-600.woff2)}
   body{font:15px/1.5 "JUST Sans","Helvetica Neue",Arial,sans-serif;color:#0D1D2C;background:#fff;margin:0 auto;max-width:820px;padding:32px 28px 60px;overflow-wrap:anywhere}
@@ -88,7 +73,7 @@ export async function report(kase, items, log, check, src) {
   <header><div class="logo">${await LOGO(true)}</div><h1>${esc(kase.title)}</h1><div>${L('Veldrapport', 'Field report')} · ${esc(kase.ref)}</div></header>
   ${kase.demo ? `<p><b>${L('VOORBEELDZAAK: verzonnen gegevens', 'EXAMPLE CASE: made-up data')}</b></p>` : ''}
   ${dl([[L('Onderzoeker', 'Investigator'), kase.by], [L('Gebied', 'Area'), kase.area || '–'], [L('Geopend', 'Opened'), when(kase.createdAt)], [L('Status', 'Status'), kase.closed ? `${L('Gesloten', 'Closed')} ${when(kase.closed)}` : L('Open', 'Open')], [L('Vastleggingen', 'Records'), items.length]])}
-  ${kase.note ? `<p class="pre">${esc(kase.note)}</p>` : ''}${sitePlan(items) ? `<h2>${L('Situatieschets', 'Site plan')}</h2>${sitePlan(items)}` : ''}
+  ${kase.note ? `<p class="pre">${esc(kase.note)}</p>` : ''}${plan ? `<h2>${L('Situatieschets', 'Site plan')}</h2>${plan}` : ''}
   <h2>${L('Vastleggingen', 'Records')}</h2>
   ${items.map(i => `<section class="item ${i.withdrawn ? 'off' : ''}"><h3><span class="no">${i.no}</span>${esc(i.title || (i.cat ? catName(i.cat) : typeName(i.type)))}</h3>${i.withdrawn ? `<p>${L('Ingetrokken', 'Withdrawn')} ${when(i.withdrawn.ts)}: ${esc(i.withdrawn.reason)}</p>` : ''}
     ${i.note ? `<p class="pre">${esc(i.note)}</p>` : ''}${dl(facts(i))}

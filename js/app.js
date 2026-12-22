@@ -6,6 +6,7 @@ import { takePhotos, photoMeta, photoRuler } from './camera.js';
 import { TYPES, CATS, typeName, typeIcon, catName, actionName, describeProblems } from './labels.js';
 import { report, buildZip, openZip, facts, checkText } from './export.js';
 import { createMap, saveArea } from './map.js';
+import { mapWarning } from './plan.js';
 
 const app = $('#app');
 let cleanups = [], dirty = false, skipGuard = false, current = location.hash, seq = 0;
@@ -167,9 +168,9 @@ async function exportCase(k, kind) {
   const z = kind === 'pdf' ? await (await import('./pdf.js')).buildPdf(k, items, log) : await buildZip(k, items, log), file = new File([z.blob], z.name, { type: z.blob.type });
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
     // Sharing needs a fresh tap: packing may have taken too long.
-    const r = await sheet(`<h2>${L('Bestand staat klaar', 'File is ready')}</h2><p>${esc(z.name)} · ${num(z.blob.size / 1e6, 1)} MB</p><div class="row"><button class="btn ghost" value="dl">${L('Downloaden', 'Download')}</button><button type="button" class="btn" id="sh">${L('Delen', 'Share')}</button></div>`, d => $('#sh', d).onclick = () => navigator.share({ files: [file], title: k.ref }).then(() => d.close(''), x => x.name !== 'AbortError' && fail(x)));
+    const r = await sheet(`<h2>${L('Bestand staat klaar', 'File is ready')}</h2><p>${esc(z.name)} · ${num(z.blob.size / 1e6, 1)} MB</p>${mapWarning ? `<p class="warn">${mapWarning}</p>` : ''}<div class="row"><button class="btn ghost" value="dl">${L('Downloaden', 'Download')}</button><button type="button" class="btn" id="sh">${L('Delen', 'Share')}</button></div>`, d => $('#sh', d).onclick = () => navigator.share({ files: [file], title: k.ref }).then(() => d.close(''), x => x.name !== 'AbortError' && fail(x)));
     if (r?.value === 'dl') download(file);
-  } else { download(file); toast(L('Bestand gedownload', 'File downloaded')); }
+  } else { download(file); toast(mapWarning || L('Bestand gedownload', 'File downloaded'), !!mapWarning); }
 }
 async function toggleClosed(k) {
   if (!k.closed) { if (tracker.state?.caseId === k.id) return toast(L('Stop eerst de lopende route.', 'Stop the running track first.'), true); if (!await ask(L('Zaak sluiten?', 'Close this case?'), L('Er kan dan niets meer worden toegevoegd of aangepast. Heropenen kan, en komt in het logboek.', 'Nothing can be added or changed after that. You can reopen it, which is logged.'), L('Zaak sluiten', 'Close case'))) return; }
@@ -418,7 +419,7 @@ async function fileTab(k) {
   $('#rp').onclick = guard(async () => {
     const urls = new Map(); for (const i of items) for (const p of i.photos || []) { const b = await store.getBlob(p.id); urls.set(p.id, b ? URL.createObjectURL(b) : ''); }
     const d = document.createElement('dialog'); d.className = 'full rep'; d.innerHTML = `<div class="repbar"><button class="btn ghost light" data-c>${L('Sluiten', 'Close')}</button><button class="btn gold" data-p>${L('Afdrukken', 'Print')}</button></div><iframe sandbox="allow-same-origin allow-modals" title="${L('Rapport', 'Report')}"></iframe>`;
-    const f = $('iframe', d); f.srcdoc = await report(k, items, log, check, (i, n, p) => urls.get(p.id)); document.body.append(d); d.showModal();
+    const f = $('iframe', d); f.srcdoc = await report(k, items, log, check, (i, n, p) => urls.get(p.id)); document.body.append(d); d.showModal(); if (mapWarning) toast(mapWarning, true);
     const end = () => { removeEventListener('hashchange', end); urls.forEach(u => URL.revokeObjectURL(u)); d.close(); d.remove(); }; addEventListener('hashchange', end);
     d.oncancel = e => { e.preventDefault(); end(); }; $('[data-c]', d).onclick = end; $('[data-p]', d).onclick = () => f.contentWindow.print();
   });
