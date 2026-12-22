@@ -6,16 +6,24 @@ export const settings = new Proxy({}, {
   get: (_, k) => { try { return JSON.parse(localStorage.getItem('df.' + k)); } catch { return null; } },
   set: (_, k, v) => { localStorage.setItem('df.' + k, JSON.stringify(v)); return true; },
 });
-export const lang = () => settings.lang || (navigator.language?.startsWith('nl') ? 'nl' : 'en');
-export const L = (nl, en) => lang() === 'nl' ? nl : en;
-const loc = () => lang() === 'nl' ? 'nl-NL' : 'en-GB';
+// English is the source text and the fallback. Dutch sits next to it in the code; the other languages
+// are in js/lang/<code>.json, keyed by the English text.
+export const LANGS = { en: 'English', sq: 'Shqip', be: 'Беларуская', bs: 'Bosanski', bg: 'Български', ca: 'Català', cs: 'Čeština', da: 'Dansk', de: 'Deutsch', et: 'Eesti', el: 'Ελληνικά', es: 'Español', fr: 'Français', ga: 'Gaeilge', hr: 'Hrvatski', is: 'Íslenska', it: 'Italiano', lv: 'Latviešu', lb: 'Lëtzebuergesch', lt: 'Lietuvių', hu: 'Magyar', mk: 'Македонски', mt: 'Malti', nl: 'Nederlands', nb: 'Norsk', pl: 'Polski', pt: 'Português', ro: 'Română', ru: 'Русский', sr: 'Српски', sk: 'Slovenčina', sl: 'Slovenščina', fi: 'Suomi', sv: 'Svenska', tr: 'Türkçe', uk: 'Українська' };
+let dict = {};
+export const lang = () => settings.lang in LANGS ? settings.lang : 'en';
+export async function loadLang() {
+  const l = lang(); document.documentElement.lang = l; dict = {};
+  if (l !== 'en' && l !== 'nl') try { dict = await (await fetch(`js/lang/${l}.json`)).json(); } catch (e) { console.warn('language not loaded', l, e); }
+}
+export const L = (nl, en, v) => { const s = lang() === 'nl' ? nl : dict[en] || en; return v ? s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '') : s; };
+const loc = () => lang() === 'nl' ? 'nl-NL' : lang() === 'en' ? 'en-GB' : lang();
 export const num = (v, d = 0) => Number(v).toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d });
 export const when = ts => new Date(ts).toLocaleString(loc(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 export const clock = ts => new Date(ts).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
 export const dist = m => m < 1 ? num(m * 100, 1) + ' cm' : m < 100 ? num(m, 2) + ' m' : m < 1000 ? num(m, 0) + ' m' : num(m / 1000, 2) + ' km';
 export const gpsDist = m => m < 1000 ? num(m, m < 100 ? 1 : 0) + ' m' : num(m / 1000, 2) + ' km';
 export const coord = p => `${Number(p.lat).toFixed(6)}, ${Number(p.lon).toFixed(6)}`;
-export const cardinal = d => (lang() === 'nl' ? ['N', 'NO', 'O', 'ZO', 'Z', 'ZW', 'W', 'NW'] : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'])[Math.round(d / 45) % 8];
+export const cardinal = d => L('N,NO,O,ZO,Z,ZW,W,NW', 'N,NE,E,SE,S,SW,W,NW').split(',')[Math.round(d / 45) % 8];
 export const degs = d => String(Math.round(d) % 360).padStart(3, '0') + '°';
 
 // Thin line icons with one gold accent (.a), after the icons on dikaris.nl
@@ -30,6 +38,9 @@ const I = {
   list: '<path d="M9 6h12M9 12h12M9 18h12"/><path class="a" d="M4 6h1M4 12h1M4 18h1"/>',
   file: '<path d="M5 3h10l4 4v14H5z"/><path class="a" d="m9 13 2.2 2.2L15.5 11"/>',
   gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle class="a" cx="15" cy="7" r="2"/><circle class="a" cx="9" cy="17" r="2"/>',
+  more: '<circle class="a" cx="12" cy="5" r="1.4"/><circle class="a" cx="12" cy="12" r="1.4"/><circle class="a" cx="12" cy="19" r="1.4"/>',
+  edit: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path class="a" d="m13.5 6.5 4 4"/>', share: '<path d="M5 11v10h14V11"/><path class="a" d="M12 15V3m-4 4 4-4 4 4"/>',
+  trash: '<path d="M5 7l1 14h12l1-14M9 7V3h6v4"/><path class="a" d="M3 7h18"/>', lock: '<path d="M5 11h14v10H5z"/><path class="a" d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   back: '<path d="M20 12H5m6-6-6 6 6 6"/>', plus: '<path d="M12 4v16M4 12h16"/>', close: '<path d="m5 5 14 14M19 5 5 19"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5z"/><path class="a" d="m3 12.5 9 5 9-5"/>',
   locate: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/><circle class="a" cx="12" cy="12" r="1.6"/>',

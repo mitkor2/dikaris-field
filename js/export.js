@@ -7,7 +7,7 @@ import { TYPES, typeName, catName, actionName, describeProblems } from './labels
 export const LOGO = async light => { const t = await (await fetch('assets/logo.svg')).text(); return light ? t.replaceAll('#EDEDE8', '#0D1D2C') : t; };
 const pad = n => String(n).padStart(3, '0');
 const ext = m => ({ 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' })[m] || 'jpg';
-const photoName = (i, k, p) => `photos/${pad(i.no)}-${k + 1}.${ext(p.mime)}`;
+export const photoName = (i, k, p) => `photos/${pad(i.no)}-${k + 1}.${ext(p.mime)}`;
 
 export function geojson(kase, items) {
   const f = [];
@@ -39,11 +39,12 @@ export function gpx(kase, items) {
 }
 
 // Schematic site plan, drawn from the coordinates: needs no map tiles and no connection.
-function sitePlan(items) {
+export function sitePlan(items) {
   const live = items.filter(i => !i.withdrawn), all = live.flatMap(i => [i.pos, i.dist?.a, i.dist?.b, ...(i.pts || [])]).filter(Boolean);
   if (all.length < 2) return '';
   const la = all.map(p => p.lat), lo = all.map(p => p.lon), c = Math.cos((Math.min(...la) + Math.max(...la)) / 2 * Math.PI / 180), M = 111320;
-  const x0 = Math.min(...lo), y1 = Math.max(...la), wm = Math.max((Math.max(...lo) - x0) * c * M, 5), hm = Math.max((y1 - Math.min(...la)) * M, 5);
+  const lo0 = Math.min(...lo), lo1 = Math.max(...lo), la0 = Math.min(...la), la1 = Math.max(...la), wm = Math.max((lo1 - lo0) * c * M, 5), hm = Math.max((la1 - la0) * M, 5);
+  const x0 = (lo0 + lo1) / 2 - wm / 2 / c / M, y1 = (la0 + la1) / 2 + hm / 2 / M; // centred, also when all points are close together
   const k = Math.min(640 / wm, 380 / hm), W = 720, H = hm * k + 110, ox = (W - wm * k) / 2, P = p => [((p.lon - x0) * c * M * k + ox).toFixed(1), ((y1 - p.lat) * M * k + 40).toFixed(1)];
   const nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].filter(n => n * k <= 200).at(-1) || 1;
   return `<svg class="plan" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="${L('Situatieschets', 'Site plan')}">
@@ -62,18 +63,20 @@ export function facts(i) {
   if (p) r.push([L('Positie (WGS84)', 'Position (WGS84)'), coord(p)], [L('Nauwkeurigheid', 'Accuracy'), `${p.acc == null ? L('onbekend', 'unknown') : '±' + num(p.acc, 1) + ' m'} · ${posSrc(p.src)}${p.n ? ` (${p.n}×)` : ''}`]);
   else if (!i.dist && !i.pts) r.push([L('Positie', 'Position'), L('niet vastgelegd', 'not recorded')]);
   if (rd) r.push(['RD New', `${num(rd.x)} / ${num(rd.y)}`]);
-  if (h) r.push([L('Richting', 'Bearing'), `${degs(h.true)} ${cardinal(h.true)} · ${h.decl ? `${L('magnetisch', 'magnetic')} ${degs(h.mag)}, ${L('declinatie', 'declination')} ${num(h.decl, 1)}°` : L('magnetisch', 'magnetic')}${h.src === 'manual' ? L(' · ingevoerd', ' · typed in') : ''}`]);
+  if (h) r.push([L('Richting', 'Bearing'), `${degs(h.true)} ${cardinal(h.true)} · ${h.decl ? `${L('magnetisch', 'magnetic')} ${degs(h.mag)}, ${L('declinatie', 'declination')} ${num(h.decl, 1)}°` : L('magnetisch', 'magnetic')}${h.src === 'manual' ? ' · ' + L('ingevoerd', 'typed in') : ''}`]);
   if (i.dist) {
     const g = i.dist.method === 'gps', f = g ? gpsDist : dist;
     r.push([L('Afstand', 'Distance'), f(i.dist.m) + (i.dist.err != null ? ` ± ${f(i.dist.err)}` : '')], [L('Methode', 'Method'), method(i.dist.method)]);
     if (i.dist.bearing != null) r.push([L('Richting A → B', 'Bearing A → B'), `${degs(i.dist.bearing)} ${cardinal(i.dist.bearing)} (${L('ware noorden', 'true north')})`]);
-    if (i.dist.ref) r.push([L('Referentiemaat', 'Reference length'), dist(i.dist.ref)], ...(i.dist.from ? [[L('Foto', 'Photo'), L('uit vastlegging ', 'from record ') + i.dist.from]] : []));
+    if (i.dist.ref) r.push([L('Referentiemaat', 'Reference length'), dist(i.dist.ref)], ...(i.dist.from ? [[L('Foto', 'Photo'), L('uit vastlegging {n}', 'from record {n}', { n: i.dist.from })]] : []));
     if (i.dist.a) r.push(['A', `${i.dist.a.label || ''} ${coord(i.dist.a)}`], ['B', `${i.dist.b.label || ''} ${coord(i.dist.b)}`]);
   }
   if (i.pts) r.push([L('Lengte', 'Length'), gpsDist(pathLength(i.pts))], [L('Punten', 'Points'), i.pts.length], [L('Periode', 'Period'), `${when(i.pts[0].ts)} – ${when(i.pts.at(-1).ts)}`]);
   r.push([L('Vastgelegd', 'Recorded'), when(i.createdAt) + (i.by ? ' · ' + i.by : '')]);
   return r;
 }
+export const checkText = c => c.ok ? L('Controle geslaagd. Alles komt overeen met de vingerafdruk. Logregels: {e}, foto’s: {p}.', 'Check passed. Everything matches its fingerprint. Log entries: {e}, photos: {p}.', { e: c.entries, p: c.photos }) : L('Controle NIET geslaagd: {p}', 'Check FAILED: {p}', { p: describeProblems(c.problems) });
+export const fileName = (kase, ext) => `${(kase.ref || 'case').replace(/[^\p{L}\p{N}_.-]+/gu, '-')}_${new Date().toISOString().slice(0, 10)}.${ext}`;
 export async function report(kase, items, log, check, src) {
   const dl = r => `<dl>${r.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
   return `<!doctype html><html lang="${lang()}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(kase.ref)}</title><style>
@@ -90,7 +93,7 @@ export async function report(kase, items, log, check, src) {
   ${items.map(i => `<section class="item ${i.withdrawn ? 'off' : ''}"><h3><span class="no">${i.no}</span>${esc(i.title || (i.cat ? catName(i.cat) : typeName(i.type)))}</h3>${i.withdrawn ? `<p>${L('Ingetrokken', 'Withdrawn')} ${when(i.withdrawn.ts)}: ${esc(i.withdrawn.reason)}</p>` : ''}
     ${i.note ? `<p class="pre">${esc(i.note)}</p>` : ''}${dl(facts(i))}
     ${(i.photos || []).map((p, k) => `<figure><img src="${esc(src(i, k, p))}" alt=""><figcaption>${L('Foto', 'Photo')} ${i.no}-${k + 1} · ${when(p.ts)}${p.pos ? ` · ${coord(p.pos)} ±${num(p.pos.acc)} m` : ''}${p.heading ? ` · ${degs(p.heading.true)} ${cardinal(p.heading.true)}` : ''}<br>SHA-256 ${p.sha256}</figcaption></figure>`).join('')}</section>`).join('')}
-  <h2>${L('Logboek', 'Activity log')}</h2><p class="small">${check.ok ? L(`Controle geslaagd: ${check.entries} logregels en ${check.photos} foto’s komen overeen met hun vingerafdruk.`, `Check passed: ${check.entries} log entries and ${check.photos} photos match their fingerprints.`) : `<b>${esc(L('Controle NIET geslaagd: ', 'Check FAILED: ') + describeProblems(check.problems))}</b>`}<br>${L('Zegel', 'Seal')}: ${check.seal}</p>
+  <h2>${L('Logboek', 'Activity log')}</h2><p class="small">${check.ok ? esc(checkText(check)) : `<b>${esc(checkText(check))}</b>`}<br>${L('Zegel', 'Seal')}: ${check.seal}</p>
   <table><tr><th>#</th><th>${L('Tijd', 'Time')}</th><th>${L('Handeling', 'Action')}</th><th>${L('Door', 'By')}</th></tr>${log.map(e => `<tr><td>${e.seq}</td><td>${when(e.ts)}</td><td>${esc(actionName(e.action))}${e.no ? ' #' + e.no : ''}</td><td>${esc(e.by)}</td></tr>`).join('')}</table></html>`;
 }
 
@@ -102,7 +105,7 @@ export async function buildZip(kase, items, log) {
   for (const i of items) for (const [k, p] of (i.photos || []).entries()) { const b = await store.getBlob(p.id); if (b) add(photoName(i, k, p), b); }
   const sums = []; for (const f of files) sums.push(`${await store.sha256(f.data)}  ${f.name}`);
   add('SHA256SUMS.txt', sums.join('\n') + '\n');
-  return { blob: await makeZip(files), check, name: `${(kase.ref || 'case').replace(/[^\w.-]+/g, '-')}_${new Date().toISOString().slice(0, 10)}.zip` };
+  return { blob: await makeZip(files), check, name: fileName(kase, 'zip') };
 }
 export async function openZip(file) {
   const m = await readZip(file), txt = n => new TextDecoder().decode(m.get(n));
