@@ -1,0 +1,61 @@
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export const settings = new Proxy({}, {
+  get: (_, k) => { try { return JSON.parse(localStorage.getItem('df.' + k)); } catch { return null; } },
+  set: (_, k, v) => { localStorage.setItem('df.' + k, JSON.stringify(v)); return true; },
+});
+export const lang = () => settings.lang || (navigator.language?.startsWith('nl') ? 'nl' : 'en');
+export const L = (nl, en) => lang() === 'nl' ? nl : en;
+const loc = () => lang() === 'nl' ? 'nl-NL' : 'en-GB';
+export const num = (v, d = 0) => Number(v).toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d });
+export const when = ts => new Date(ts).toLocaleString(loc(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+export const clock = ts => new Date(ts).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
+export const dist = m => m < 1 ? num(m * 100, 1) + ' cm' : m < 100 ? num(m, 2) + ' m' : m < 1000 ? num(m, 0) + ' m' : num(m / 1000, 2) + ' km';
+export const gpsDist = m => m < 1000 ? num(m, m < 100 ? 1 : 0) + ' m' : num(m / 1000, 2) + ' km';
+export const coord = p => `${Number(p.lat).toFixed(6)}, ${Number(p.lon).toFixed(6)}`;
+export const cardinal = d => (lang() === 'nl' ? ['N', 'NO', 'O', 'ZO', 'Z', 'ZW', 'W', 'NW'] : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'])[Math.round(d / 45) % 8];
+export const degs = d => String(Math.round(d) % 360).padStart(3, '0') + '°';
+
+// Thin line icons with one gold accent (.a), after the icons on dikaris.nl
+const I = {
+  evidence: '<path d="M5 20 9.5 6h5L19 20z"/><path class="a" d="M10.5 11 12 10v6"/>',
+  camera: '<path d="M3 8h4l1.6-2.5h6.8L17 8h4v11H3z"/><circle class="a" cx="12" cy="13" r="3.4"/>',
+  note: '<path d="M5 3h14v13l-5 5H5z"/><path d="M14 21v-5h5"/><path class="a" d="M8.5 8h7M8.5 12h5"/>',
+  ruler: '<path d="M2.5 15.5 15.5 2.5l6 6-13 13z"/><path class="a" d="m6 12 2.5 2.5M9 9l1.8 1.8M12 6l2.5 2.5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path class="a" d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  track: '<circle class="a" cx="5" cy="19" r="2"/><circle class="a" cx="19" cy="5" r="2"/><path d="M7 19h8.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H17"/>',
+  map: '<path d="m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18"/><path class="a" d="M15 6v14.5"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12"/><path class="a" d="M4 6h1M4 12h1M4 18h1"/>',
+  file: '<path d="M5 3h10l4 4v14H5z"/><path class="a" d="m9 13 2.2 2.2L15.5 11"/>',
+  gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle class="a" cx="15" cy="7" r="2"/><circle class="a" cx="9" cy="17" r="2"/>',
+  back: '<path d="M20 12H5m6-6-6 6 6 6"/>', plus: '<path d="M12 4v16M4 12h16"/>', close: '<path d="m5 5 14 14M19 5 5 19"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5z"/><path class="a" d="m3 12.5 9 5 9-5"/>',
+  locate: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/><circle class="a" cx="12" cy="12" r="1.6"/>',
+  save: '<path d="M4 16v5h16v-5"/><path class="a" d="M12 3v12m-4.5-4.5L12 15l4.5-4.5"/>', fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+};
+export const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+let tt;
+export function toast(msg, bad) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  // re-open as popover so it sits above an open dialog
+  try { t.hidePopover(); } catch {} t.showPopover?.();
+  clearTimeout(tt); tt = setTimeout(() => { try { t.hidePopover(); } catch {} }, bad ? 6000 : 3200);
+}
+// Modal sheet. Resolves with the clicked button's value, or null when dismissed.
+export function sheet(html, onopen) {
+  return new Promise(ok => {
+    const d = document.createElement('dialog'); d.className = 'sheet'; d.innerHTML = `<form method="dialog">${html}</form>`;
+    document.body.append(d);
+    d.addEventListener('click', e => { if (e.target === d) d.close(''); });
+    const nav = () => d.close(''); addEventListener('hashchange', nav);
+    d.addEventListener('close', () => { removeEventListener('hashchange', nav); const data = Object.fromEntries(new FormData($('form', d))); d.remove(); ok(d.returnValue ? { value: d.returnValue, data } : null); });
+    d.returnValue = ''; d.showModal(); onopen?.(d);
+  });
+}
+export const ask = (title, body, yes, { danger, input, required } = {}) => sheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p>
+  ${input ? `<label class="fld"><span>${esc(input)}</span><input name="text" ${required ? 'required' : ''} autocomplete="off"></label>` : ''}
+  <div class="row"><button class="btn ghost" formnovalidate value="">${L('Annuleren', 'Cancel')}</button><button class="btn ${danger ? 'danger' : ''}" value="ok">${esc(yes)}</button></div>`)
+  .then(r => r && r.value === 'ok' ? r.data : null);

@@ -1,0 +1,76 @@
+import * as Lf from '../vendor/leaflet.js';
+import { $, L, settings, esc, gpsDist, num, toast, ask, sheet, lang } from './ui.js';
+import { gps, compass, tracker } from './sensors.js';
+import { destination, stackIndex } from './geo.js';
+import { segments } from './export.js';
+
+const PDOK = 'Kaart: <a href="https://www.pdok.nl" target="_blank" rel="noopener">PDOK / Kadaster</a>';
+export const LAYERS = {
+  nl: { name: () => L('Topografie Nederland', 'Netherlands topographic'), url: 'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', max: 19, attr: PDOK, save: true },
+  photo: { name: () => L('Luchtfoto Nederland', 'Netherlands aerial photo'), url: 'https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', max: 21, attr: PDOK, save: true },
+  // OpenStreetMap forbids bulk downloads: viewed tiles are kept, areas cannot be saved ahead.
+  osm: { name: () => L('Wereldkaart', 'World map'), url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', max: 19, attr: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
+  none: { name: () => L('Geen achtergrond', 'No background') },
+};
+const inNL = p => p.lat > 50.7 && p.lat < 53.6 && p.lon > 3.3 && p.lon < 7.25;
+
+export function createMap(el, { items, onpick, center }) {
+  const m = Lf.map(el, { zoomControl: false, attributionControl: true, maxZoom: 21 }); m.attributionControl.setPrefix(false);
+  Lf.control.scale({ imperial: false }).addTo(m);
+  let layer, key; const offs = [];
+  const setLayer = k => { layer?.remove(); layer = null; key = k; const c = LAYERS[k]; if (c.url) layer = Lf.tileLayer(c.url, { maxZoom: 21, maxNativeZoom: c.max, attribution: c.attr, crossOrigin: 'anonymous' }).addTo(m); };
+  const live = items.filter(i => !i.withdrawn), pts = live.flatMap(i => [i.pos, i.dist?.a, i.dist?.b, ...(i.pts || [])]).filter(Boolean), ll = p => [p.lat, p.lon];
+  const first = center || pts[0] || gps.last; setLayer(settings.layer in LAYERS ? settings.layer : !first || inNL(first) ? 'nl' : 'osm');
+  for (const i of live) {
+    const pick = o => o.on('click', () => onpick?.(i));
+    if (i.pts) segments(i.pts).forEach(s => pick(Lf.polyline(s.map(ll), { color: '#3D4C36', weight: 5, dashArray: '1 9' })).addTo(m));
+    if (i.dist?.a) { const g = [ll(i.dist.a), ll(i.dist.b)]; Lf.polyline(g, { color: '#fff', weight: 6, opacity: .8, interactive: false }).addTo(m); pick(Lf.polyline(g, { color: '#0D1D2C', weight: 2.5 })).bindTooltip(gpsDist(i.dist.m), { permanent: true, direction: 'bottom', offset: [0, 16], className: 'tip' }).addTo(m); }
+    if (!i.pos) continue;
+    if (i.heading) { const e = destination(i.pos, i.heading.true, i.type === 'bearing' ? 150 : 25); Lf.polyline([ll(i.pos), ll(e)], { color: '#E8B625', weight: 3, interactive: false }).addTo(m); Lf.circleMarker(ll(e), { radius: 4, color: '#E8B625', fillOpacity: 1, interactive: false }).addTo(m); }
+    if (i.type === 'evidence' && i.pos.acc) Lf.circle(ll(i.pos), { radius: i.pos.acc, color: '#0D1D2C', weight: 1, opacity: .35, fillColor: '#E8B625', fillOpacity: .12, interactive: false }).addTo(m);
+    pick(Lf.marker(ll(i.pos), { icon: Lf.divIcon({ className: 'pin', html: `<span class="no ${esc(i.type)}">${esc(i.no)}</span>`, iconSize: [34, 34], iconAnchor: [17 - 30 * stackIndex(live, i), 17] }), title: `${i.no} ${i.title || ''}`, keyboard: true })).addTo(m);
+  }
+  const fit = () => { if (pts.length > 1) m.fitBounds(pts.map(ll), { padding: [50, 50], maxZoom: 18, animate: false }); else if (first) m.setView(ll(first), 17); else m.setView([52.2, 5.6], 7); };
+  if (center) m.setView(ll(center), 18); else fit();
+  // own position, heading and running track
+  let dot, ring, auto = !first; const track = Lf.polyline([], { color: '#E8B625', weight: 5 }).addTo(m);
+  const drawTrack = s => track.setLatLngs(s ? segments(s.pts).map(x => x.map(ll)) : []); drawTrack(tracker.state); offs.push(tracker.on(drawTrack));
+  const here = p => {
+    if (!p) return;
+    if (!dot) { ring = Lf.circle(ll(p), { radius: p.acc, color: '#122E4A', weight: 1, fillOpacity: .1, interactive: false }).addTo(m); dot = Lf.marker(ll(p), { icon: Lf.divIcon({ className: 'me', html: '<i></i>', iconSize: [22, 22] }), interactive: false, zIndexOffset: -100 }).addTo(m); }
+    dot.setLatLng(ll(p)); ring.setLatLng(ll(p)).setRadius(p.acc);
+    if (auto) { auto = false; if (!settings.layer && !inNL(p)) setLayer('osm'); m.setView(ll(p), 17); }
+  };
+  here(gps.fresh(60000)); offs.push(gps.on(here));
+  offs.push(compass.on(h => { const i = dot?.getElement()?.firstChild; if (i) { i.className = 'h'; i.style.transform = `rotate(${compass.heading?.true ?? h}deg)`; } }));
+  const ro = new ResizeObserver(() => m.invalidateSize()); ro.observe(el);
+  return {
+    map: m, fit, get key() { return key; }, center: () => { const c = m.getCenter().wrap(); return { lat: c.lat, lon: c.lng }; },
+    locate() { compass.needsTap() || compass.start(); const p = gps.fresh(60000); if (p) m.setView(ll(p), Math.max(m.getZoom(), 17)); return !!p; },
+    async chooseLayer() {
+      const r = await sheet(`<h2>${L('Kaartlaag', 'Map layer')}</h2><div class="opts">${Object.entries(LAYERS).map(([k, c]) => `<button value="${k}" ${k === key ? 'class="sel"' : ''}><span>${c.name()}</span></button>`).join('')}</div>`);
+      if (r) { settings.layer = r.value; setLayer(r.value); }
+    },
+    destroy() { offs.forEach(f => f()); ro.disconnect(); m.remove(); },
+  };
+}
+
+// Save the visible area, from the current zoom down to walking detail.
+export async function saveArea({ map, key }) {
+  const c = LAYERS[key];
+  if (!c.save) return toast(L('Alleen de Nederlandse kaarten kunt u vooraf bewaren. Van de wereldkaart blijft bewaard wat u hebt bekeken.', 'Only the Dutch maps can be saved ahead. For the world map, what you have viewed is kept.'), true);
+  const b = map.getBounds(), urls = [], z0 = Math.max(6, Math.round(map.getZoom())), MAX = 2000;
+  const X = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z), Y = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * 2 ** z); };
+  let top = z0;
+  for (let z = z0; z <= Math.min(18, c.max); z++) {
+    const l = []; for (let x = X(b.getWest(), z); x <= X(b.getEast(), z); x++) for (let y = Y(b.getNorth(), z); y <= Y(b.getSouth(), z); y++) { l.push(c.url.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (urls.length + l.length > MAX) break; }
+    if (urls.length + l.length > MAX) break; urls.push(...l); top = z;
+  }
+  if (top < Math.min(16, c.max)) return toast(L('Dit gebied is te groot. Zoom verder in.', 'This area is too large. Zoom in further.'), true);
+  if (!await ask(L('Gebied offline bewaren?', 'Save this area for offline use?'), L(`${num(urls.length)} kaartdelen van ${c.name()}, ongeveer ${num(Math.max(1, urls.length * 0.025))} MB.`, `${num(urls.length)} tiles of ${c.name()}, about ${num(Math.max(1, urls.length * 0.025))} MB.`), L('Bewaren', 'Save'))) return;
+  const cache = await caches.open('df-tiles'); let n = 0, bad = 0; const q = [...urls];
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let u; (u = q.pop());) { try { if (!await cache.match(u)) { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await cache.put(u, r); else bad++; } } catch { bad++; } if (++n % 25 === 0) toast(`${L('Kaart bewaren', 'Saving map')} ${Math.round(n / urls.length * 100)}%`); }
+  }));
+  toast(bad ? L(`${bad} van ${urls.length} kaartdelen niet opgehaald. Probeer het opnieuw met internet.`, `${bad} of ${urls.length} tiles could not be fetched. Try again with a connection.`) : L('Gebied is offline beschikbaar', 'Area is available offline'), !!bad);
+}

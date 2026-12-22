@@ -1,0 +1,394 @@
+import { $, $$, esc, L, lang, settings, num, when, clock, dist, gpsDist, coord, cardinal, degs, icon, toast, sheet, ask } from './ui.js';
+import * as geo from './geo.js';
+import * as store from './store.js';
+import { gps, compass, tracker, makeHeading } from './sensors.js';
+import { takePhotos, photoMeta, photoRuler } from './camera.js';
+import { TYPES, CATS, typeName, typeIcon, catName, actionName, describeProblems } from './labels.js';
+import { report, buildZip, openZip, facts } from './export.js';
+import { createMap, saveArea } from './map.js';
+
+const app = $('#app');
+let cleanups = [], dirty = false, skipGuard = false, current = location.hash, seq = 0;
+const onLeave = f => cleanups.push(f);
+const go = h => { skipGuard = true; if (location.hash === h) route(); else location.hash = h; };
+const me = () => settings.name || '';
+const href = (k, ...p) => `#/c/${[k.id ?? k, ...p].join('/')}`;
+const label = i => i.title || (i.cat ? catName(i.cat) : typeName(i.type));
+const canvasUrl = async p => { const b = await store.getBlob(p.id); if (!b) return ''; const u = URL.createObjectURL(b); onLeave(() => URL.revokeObjectURL(u)); return u; };
+const fillPhotos = root => $$('img[data-p]', root).forEach(async im => { im.src = await canvasUrl({ id: im.dataset.p }); });
+const fail = e => { console.error(e); toast(e?.name === 'QuotaExceededError' ? L('Opslag is vol. Exporteer en verwijder oude zaken.', 'Storage is full. Export and delete old cases.') : L('Niet gelukt: ', 'Failed: ') + (e?.message || e), true); };
+const guard = f => async (...a) => { try { await f(...a); } catch (e) { fail(e); } };
+
+// ---------- shell ----------
+function gpsChip(el) {
+  const draw = () => {
+    const p = gps.fresh(20000);
+    el.className = 'gps ' + (!p ? 'none' : p.acc <= 8 ? 'good' : p.acc <= 25 ? 'mid' : 'poor');
+    el.textContent = p ? `±${num(p.acc)} m` : gps.error === 'denied' ? L('GPS uit', 'GPS off') : L('GPS zoekt', 'GPS search');
+  };
+  draw(); onLeave(gps.on(draw)); const t = setInterval(draw, 5000); onLeave(() => clearInterval(t));
+}
+function header({ back, over, title, chip }) {
+  return `<header class="bar"><a class="iconbtn" href="${back}" aria-label="${L('Terug', 'Back')}">${icon('back')}</a>
+    <div class="ttl"><small>${esc(over)}</small><h1>${esc(title)}</h1></div>${chip ? '<span class="gps none" role="status"></span>' : ''}<a class="mark" href="#/" aria-label="Dikaris – ${L('alle zaken', 'all cases')}"><img src="assets/mark.svg" alt=""></a></header>`;
+}
+const caseHead = (k, back = '#/') => header({ back, over: k.ref + (k.closed ? ` · ${L('gesloten', 'closed')}` : ''), title: k.title, chip: true });
+function nav(k, tab) {
+  const a = (t, ic, l) => `<a href="${href(k, t)}" ${tab === t ? 'aria-current="page"' : ''}>${icon(ic)}<span>${l}</span></a>`;
+  return `<div id="rec"></div><nav class="tabs">${a('map', 'map', L('Kaart', 'Map'))}${a('items', 'list', L('Lijst', 'List'))}<button id="add" aria-label="${L('Vastleggen', 'Record')}" ${k.closed ? 'disabled' : ''}>${icon('plus')}</button>${a('compass', 'compass', L('Kompas', 'Compass'))}${a('file', 'file', L('Dossier', 'File'))}</nav>`;
+}
+function wireCase(k) {
+  gps.start(); const chip = $('.gps'); if (chip) gpsChip(chip);
+  const add = $('#add'); if (add) add.onclick = async () => {
+    const r = await sheet(`<h2>${L('Wat wilt u vastleggen?', 'What do you want to record?')}</h2><div class="pick">${Object.keys(TYPES).map(t => `<button value="${t}">${icon(typeIcon(t))}<span>${typeName(t)}</span></button>`).join('')}</div>`);
+    if (r) begin(k, r.value);
+  };
+  const rec = $('#rec'); if (rec) {
+    const draw = () => {
+      const s = tracker.state;
+      rec.innerHTML = s ? `<div class="rec"><i></i><span>${L('Route loopt', 'Recording track')} · ${gpsDist(geo.pathLength(s.pts))} · ${L('sinds', 'since')} ${clock(s.start)}</span><button>${L('Stop', 'Stop')}</button></div>` : '';
+      if (s) $('button', rec).onclick = guard(stopTrack);
+    };
+    draw(); onLeave(tracker.on(draw));
+  }
+}
+let pendingShots = null;
+async function begin(k, type) {
+  if (type === 'photo') { const s = await takePhotos().catch(e => (fail(e), [])); if (!s.length) return; pendingShots = s; }
+  if (type === 'track') {
+    if (tracker.state) return toast(L('Er loopt al een route.', 'A track is already being recorded.'), true);
+    tracker.start(k.id); toast(L('Route gestart. Houd het scherm aan: in de achtergrond stopt de GPS.', 'Track started. Keep the screen on: GPS pauses in the background.')); return;
+  }
+  if (type === 'bearing') compass.start();
+  go(href(k, 'new', type));
+}
+async function stopTrack() {
+  const s = tracker.state; if (!s) return;
+  if (s.pts.length < 2) { if (await ask(L('Route stoppen?', 'Stop track?'), L('Er zijn nog geen punten om te bewaren.', 'There are no points to save yet.'), L('Stoppen', 'Stop'))) { tracker.stop(); tracker.clear(); } return; }
+  const r = await ask(L('Route bewaren?', 'Save track?'), `${gpsDist(geo.pathLength(s.pts))}, ${s.pts.length} ${L('punten', 'points')}`, L('Bewaren', 'Save'), { input: L('Naam (optioneel)', 'Name (optional)') });
+  if (!r) return;
+  const kase = await store.getCase(s.caseId), t = tracker.state; if (!kase) { tracker.stop(); return tracker.clear(); }
+  await store.save({ kase, item: { id: store.uid(), caseId: kase.id, type: 'track', title: r.text.trim(), note: '', pts: t.pts, by: me() }, action: 'created', by: me() });
+  tracker.stop(); tracker.clear(); toast(L('Route bewaard', 'Track saved')); go(href(kase, 'map'));
+}
+
+// ---------- home ----------
+async function home() {
+  gps.stop(); if (tracker.state) gps.start();
+  const cases = await store.listCases(), counts = await Promise.all(cases.map(async k => (await store.getItems(k.id)).length));
+  app.innerHTML = `<div class="home"><section class="hero"><div class="heroin"><div class="logo"><img src="assets/logo.svg" alt="Dikaris"></div><a class="iconbtn" href="#/settings" aria-label="${L('Instellingen', 'Settings')}">${icon('gear')}</a>
+      <p class="eyebrow">Dikaris Field</p><h1>${L('Leg het spoor vast<br>waar u het vindt.', 'Record the evidence<br>where you find it.')}</h1>
+      <a class="line" href="#/new">${L('Nieuwe zaak', 'New case')}<i></i></a></div></section>
+    <main class="wrap"><p class="kicker">${L('Zaken', 'Cases')}</p>
+      ${cases.length ? `<ul class="cases">${cases.map((k, n) => `<li><a href="${href(k, 'map')}"><small>${esc(k.ref)}${k.demo ? ` · ${L('voorbeeld', 'example')}` : ''}${k.closed ? ` · ${L('gesloten', 'closed')}` : ''}</small><b>${esc(k.title)}</b><span>${[k.area, `${counts[n]} ${counts[n] === 1 ? L('vastlegging', 'record') : L('vastleggingen', 'records')}`, when(k.updatedAt)].filter(Boolean).map(esc).join(' · ')}</span></a></li>`).join('')}</ul>`
+      : `<p class="lead">${L('Nog geen zaken op dit toestel. Maak een zaak aan, of bekijk eerst een voorbeeld.', 'No cases on this device yet. Create one, or look at an example first.')}</p>`}
+      <div class="row wrapr"><button class="btn ghost" id="imp">${L('Export openen', 'Open an export')}</button>${cases.some(k => k.demo) ? '' : `<button class="btn ghost" id="demo">${L('Voorbeeldzaak', 'Example case')}</button>`}</div>
+    </main></div>`;
+  $('#imp').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.zip,application/zip'; i.onchange = guard(() => i.files[0] && importFile(i.files[0])); i.click(); };
+  if ($('#demo')) $('#demo').onclick = guard(async () => go(href(await (await import('./demo.js')).makeDemo(), 'map')));
+}
+async function importFile(f) {
+  const d = await openZip(f);
+  if (!d.check.ok && !await ask(L('Export is gewijzigd', 'Export was altered'), L('Deze onderdelen komen niet overeen met het logboek: ', 'These parts do not match the log: ') + describeProblems(d.check.problems), L('Toch openen', 'Open anyway'), { danger: true })) return;
+  try { await store.importCase(d); } catch (e) { if (e.code === 'exists') return toast(L('Deze zaak staat al op dit toestel.', 'This case is already on this device.'), true); throw e; }
+  toast(d.check.ok ? L('Zaak geopend, controle geslaagd', 'Case opened, check passed') : L('Zaak geopend met afwijkingen', 'Case opened with mismatches'), !d.check.ok); go(href(d.kase, 'map'));
+}
+function newCase() {
+  const y = new Date(), ref = `DF-${y.getFullYear()}${String(y.getMonth() + 1).padStart(2, '0')}${String(y.getDate()).padStart(2, '0')}-${String(y.getHours()).padStart(2, '0')}${String(y.getMinutes()).padStart(2, '0')}`;
+  app.innerHTML = header({ back: '#/', over: 'Dikaris Field', title: L('Nieuwe zaak', 'New case') }) + `<main class="wrap"><form id="f">
+    <label class="fld"><span>${L('Titel', 'Title')}</span><input name="title" required maxlength="120" placeholder="${L('Bijv. dode buizerd bij vennetje', 'E.g. dead buzzard near pond')}"></label>
+    <label class="fld"><span>${L('Zaaknummer', 'Case number')}</span><input name="ref" required maxlength="60" value="${ref}"></label>
+    <label class="fld"><span>${L('Gebied', 'Area')}</span><input name="area" maxlength="120"></label>
+    <label class="fld"><span>${L('Onderzoeker', 'Investigator')}</span><input name="by" required maxlength="80" value="${esc(me())}" autocomplete="name"></label>
+    <label class="fld"><span>${L('Aanleiding', 'Background')}</span><textarea name="note" rows="4"></textarea></label>
+    <button class="btn wide">${L('Zaak aanmaken', 'Create case')}</button></form></main>`;
+  watchDirty($('#f'));
+  $('#f').onsubmit = guard(async e => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); for (const k in d) d[k] = d[k].trim();
+    if (!d.title || !d.ref || !d.by) return toast(L('Vul titel, zaaknummer en onderzoeker in.', 'Fill in title, case number and investigator.'), true);
+    settings.name = d.by; navigator.storage?.persist?.();
+    const k = await store.save({ kase: { id: store.uid(), ...d }, action: 'case created', by: d.by }); dirty = false; go(href(k, 'map'));
+  });
+}
+const watchDirty = f => f.addEventListener('input', () => dirty = true);
+
+// ---------- case tabs ----------
+const row = (k, i) => `<li class="${i.withdrawn ? 'off' : ''}"><a href="${href(k, 'i', i.id)}"><span class="no ${i.type}">${i.no}</span><span class="tx"><b>${esc(label(i))}</b><small>${[typeName(i.type) !== label(i) ? typeName(i.type) : '', i.dist ? (i.dist.method === 'gps' ? gpsDist : dist)(i.dist.m) : '', i.pts ? gpsDist(geo.pathLength(i.pts)) : '', i.heading && i.type === 'bearing' ? degs(i.heading.true) + ' ' + cardinal(i.heading.true) : '', i.withdrawn ? L('ingetrokken', 'withdrawn') : when(i.createdAt)].filter(Boolean).join(' · ')}</small></span>${i.photos?.length ? `<img data-p="${esc(i.photos[0].id)}" alt="">` : icon(typeIcon(i.type))}</a></li>`;
+async function caseTabs(k, tab) {
+  const items = await store.getItems(k.id);
+  app.innerHTML = caseHead(k) + `<div class="split ${tab}"><div class="mapbox"><div id="map"></div><div class="mapctl"><button data-a="layers" aria-label="${L('Kaartlaag', 'Map layer')}">${icon('layers')}</button><button data-a="fit" aria-label="${L('Alles tonen', 'Show all')}">${icon('fit')}</button><button data-a="locate" aria-label="${L('Mijn positie', 'My position')}">${icon('locate')}</button><button data-a="save" aria-label="${L('Gebied offline bewaren', 'Save area for offline use')}">${icon('save')}</button></div></div>
+    <main class="listbox"><p class="kicker">${L('Vastleggingen', 'Records')}</p>${items.length ? `<ul class="items">${[...items].reverse().map(i => row(k, i)).join('')}</ul>` : `<p class="lead">${k.closed ? L('Deze zaak heeft geen vastleggingen.', 'This case has no records.') : L('Nog niets vastgelegd. Tik op de gele plus om te beginnen.', 'Nothing recorded yet. Tap the yellow plus to start.')}</p>`}</main></div>` + nav(k, tab);
+  wireCase(k); fillPhotos(app);
+  if (tab !== 'map' && innerWidth < 900) return;
+  const m = createMap($('#map'), { items, onpick: i => go(href(k, 'i', i.id)) }); onLeave(m.destroy);
+  $$('.mapctl button').forEach(b => b.onclick = guard(async () => {
+    const a = b.dataset.a;
+    if (a === 'fit') m.fit(); if (a === 'layers') m.chooseLayer(); if (a === 'save') await saveArea(m);
+    if (a === 'locate' && !m.locate()) toast(gps.error === 'denied' ? L('Locatietoegang is geweigerd. Sta die toe in de instellingen van uw browser.', 'Location access is blocked. Allow it in your browser settings.') : L('Nog geen GPS-positie. Ga in het open veld staan.', 'No GPS position yet. Move to open sky.'), true);
+  }));
+}
+function compassDial() {
+  const t = []; for (let d = 0; d < 360; d += 5) t.push(`<path d="M200 ${d % 90 ? 62 : 56}V${d % 30 ? 70 : 78}" transform="rotate(${d} 200 200)" class="${d % 30 ? '' : 'maj'}"/>`);
+  const lab = [0, 90, 180, 270].map(d => `<g transform="rotate(${d} 200 200)"><text x="200" y="102" class="${d ? '' : 'n'}">${cardinal(d)}</text></g>`).join('');
+  // construction circles and gold nodes, after the owl drawing on dikaris.nl
+  return `<svg class="dial" viewBox="0 0 400 400" aria-hidden="true"><g class="geo"><circle cx="200" cy="200" r="178"/><circle cx="200" cy="200" r="62"/><circle cx="246" cy="154" r="112" stroke-dasharray="3 5"/><path d="M200 0V400M0 200H400M74 74 326 326"/></g><g id="rose"><circle cx="200" cy="200" r="144" class="ring"/>${t.join('')}${lab}<circle cx="200" cy="56" r="7" class="node"/></g><path d="M200 8v34" class="lub"/><circle cx="326" cy="326" r="4" class="node"/><circle cx="22" cy="200" r="4" class="node"/></svg>`;
+}
+function compassTab(k) {
+  app.innerHTML = caseHead(k) + `<main class="compass"><div class="dialwrap">${compassDial()}<div class="read"><b id="deg">–</b><span id="car"></span></div></div><p id="cmsg" role="status"></p><p id="cpos" class="mono"></p>
+    <div class="row"><button class="btn gold" id="recb" ${k.closed ? 'hidden' : ''}>${L('Richting vastleggen', 'Record bearing')}</button></div></main>` + nav(k, 'compass');
+  wireCase(k);
+  const decl = Number(settings.decl) || 0, upd = () => {
+    const h = compass.heading, p = gps.fresh(), msg = $('#cmsg');
+    $('#deg').textContent = h ? degs(h.true) : '–'; $('#car').textContent = h ? cardinal(h.true) : '';
+    if (h) $('#rose').setAttribute('transform', `rotate(${-h.true} 200 200)`);
+    msg.innerHTML = h ? (decl ? L(`Ware noorden (declinatie ${num(decl, 1)}°)`, `True north (declination ${num(decl, 1)}°)`) : L('Magnetisch noorden. Houd afstand van metaal en voertuigen.', 'Magnetic north. Keep away from metal and vehicles.'))
+      : compass.needsTap() ? `<button class="btn ghost light" id="con">${L('Kompas aanzetten', 'Turn on compass')}</button>` : L('Dit toestel geeft geen kompasrichting door. U kunt een richting zelf invoeren.', 'This device does not provide a compass heading. You can type a bearing in.');
+    if ($('#con')) $('#con').onclick = () => compass.start().then(ok => { if (!ok) toast(L('Kompastoegang is geweigerd. Sta bewegingssensoren toe in de browserinstellingen.', 'Compass access is blocked. Allow motion sensors in your browser settings.'), true); upd(); });
+    $('#cpos').textContent = p ? `${coord(p)}  ±${num(p.acc)} m` : '';
+  };
+  if (!compass.needsTap()) compass.start(); upd(); let raf = 0;
+  onLeave(compass.on(() => { raf ||= requestAnimationFrame(() => { raf = 0; if ($('#deg')) upd(); }); })); const t = setInterval(() => compass.heading || upd(), 2000); onLeave(() => clearInterval(t));
+  $('#recb').onclick = () => { frozen = compass.heading; go(href(k, 'new', 'bearing')); };
+}
+let frozen = null;
+
+// ---------- recording ----------
+// Live position block: averages while the ranger stands still.
+function positionBlock(el, onchange = () => {}) {
+  let samples = [], fixed = null, off, t, ended = false;
+  const draw = () => {
+    const a = fixed || geo.average(samples), err = gps.error;
+    el.innerHTML = `<div class="pos ${ended && a ? 'ok' : ''}"><div class="tx"><small>${fixed ? L('Op kaart geplaatst', 'Placed on map') : ended && a ? L('Positie vastgelegd', 'Position recorded') : a ? L('Sta stil bij het spoor', 'Stand still at the evidence') : L('Positie', 'Position')}</small>
+      <b class="mono">${a ? coord(a) : err === 'denied' ? L('Locatietoegang geweigerd', 'Location access blocked') : L('GPS zoekt…', 'Searching for GPS…')}</b><span>${a ? (fixed ? L('Nauwkeurigheid onbekend', 'Accuracy unknown') : `±${num(a.acc, 1)} m · ${a.n} ${L('metingen', 'readings')}${a.acc > 25 ? ` · <em>${L('zwak signaal', 'weak signal')}</em>` : ''}`) : ''}</span></div>
+      ${ended || fixed || err ? '' : `<progress max="20" value="${samples.length}"></progress>`}<div class="row">${ended || fixed ? `<button type="button" data-a="again">${L('Opnieuw meten', 'Measure again')}</button>` : a ? `<button type="button" data-a="stop">${L('Nu vastleggen', 'Use this now')}</button>` : ''}<button type="button" data-a="map">${L('Op kaart kiezen', 'Choose on map')}</button></div></div>`;
+    $$('button', el).forEach(b => b.onclick = async () => {
+      if (b.dataset.a === 'again') run(); if (b.dataset.a === 'stop') stop();
+      if (b.dataset.a === 'map') { const p = await pickOnMap(a); if (p) { stop(); fixed = { ...p, acc: null, src: 'map', ts: new Date().toISOString() }; dirty = true; draw(); onchange(); } }
+    });
+    onchange();
+  };
+  const stop = () => { off?.(); off = null; clearTimeout(t); if (!ended) { ended = !!samples.length; draw(); } };
+  const run = () => {
+    off?.(); samples = []; fixed = null; ended = false; gps.start(); clearTimeout(t); t = setTimeout(stop, 40000);
+    off = gps.on(p => { if (p && Date.now() - Date.parse(p.ts) < 10000) { samples.push(p); if (samples.length >= 20) return stop(); } draw(); }); draw();
+  };
+  run(); onLeave(() => { off?.(); clearTimeout(t); });
+  return { get value() { const a = fixed || geo.average(samples); return a ? { ...a, src: fixed ? 'map' : a.n > 1 ? 'gps-avg' : 'gps' } : null; } };
+}
+function pickOnMap(at) {
+  return new Promise(ok => {
+    const d = document.createElement('dialog'); d.className = 'full'; d.innerHTML = `<div id="pm"></div><div class="cross" aria-hidden="true"></div><div class="pickbar"><p>${L('Schuif de kaart tot het kruis op de plek staat.', 'Move the map until the cross is on the spot.')}</p><div class="row"><button class="btn ghost" data-v="">${L('Annuleren', 'Cancel')}</button><button class="btn" data-v="1">${L('Deze plek', 'This spot')}</button></div></div>`;
+    document.body.append(d); d.showModal(); const m = createMap($('#pm', d), { items: [], center: at || gps.last });
+    const end = v => { removeEventListener('hashchange', no); m.destroy(); d.close(); d.remove(); ok(v); }, no = () => end(null); addEventListener('hashchange', no);
+    d.oncancel = e => { e.preventDefault(); no(); }; $$('button[data-v]', d).forEach(b => b.onclick = () => end(b.dataset.v ? m.center() : null));
+  });
+}
+function photoStrip(el, shots) {
+  const urls = new Map(); onLeave(() => urls.forEach(u => URL.revokeObjectURL(u)));
+  const draw = () => {
+    shots.forEach(s => urls.has(s.id) || urls.set(s.id, URL.createObjectURL(s.blob)));
+    el.innerHTML = `<div class="strip">${shots.map((s, n) => `<figure><img src="${urls.get(s.id)}" alt="${L('Foto', 'Photo')} ${n + 1}"><button type="button" data-n="${n}" aria-label="${L('Foto weglaten', 'Leave photo out')}">${icon('close')}</button></figure>`).join('')}<button type="button" class="addp">${icon('camera')}<span>${L('Foto', 'Photo')}</span></button></div>`;
+    $('.addp', el).onclick = guard(async () => { const s = await takePhotos(); if (s.length) { shots.push(...s); dirty = true; draw(); } });
+    $$('[data-n]', el).forEach(b => b.onclick = () => { shots.splice(+b.dataset.n, 1); draw(); });
+  };
+  draw();
+}
+const chips = v => `<fieldset class="chips"><legend>${L('Categorie', 'Category')}</legend>${Object.keys(CATS).map(c => `<label><input type="radio" name="cat" value="${c}" ${v === c ? 'checked' : ''}><span>${catName(c)}</span></label>`).join('')}</fieldset>`;
+const noteField = v => `<label class="fld"><span>${L('Waarneming', 'Observation')}</span><textarea name="note" rows="4">${esc(v)}</textarea></label>`;
+const titleField = v => `<label class="fld"><span>${L('Korte titel', 'Short title')}</span><input name="title" maxlength="120" value="${esc(v)}"></label>`;
+const sealField = v => `<label class="fld"><span>${L('Zegel- of zaknummer', 'Seal or bag number')}</span><input name="seal" maxlength="60" value="${esc(v)}" autocapitalize="characters"></label>`;
+
+function newItem(k, type) {
+  if (type === 'distance') return newDistance(k);
+  if (!TYPES[type] || type === 'track') return go(href(k, 'map'));
+  const shots = pendingShots || []; pendingShots = null; let heading = frozen; frozen = null; dirty = !!shots.length;
+  app.innerHTML = caseHead(k, href(k, 'map')) + `<main class="wrap"><p class="kicker">${typeName(type)}</p><form id="f">
+    ${type === 'bearing' ? `<div class="hd"></div>` : ''}<div id="pos"></div>${type === 'evidence' ? chips() : ''}
+    <div id="ph"></div>${titleField('')}${noteField('')}${type === 'evidence' ? sealField('') : ''}<button class="btn wide">${L('Bewaren', 'Save')}</button></form></main>`;
+  wireCase(k); watchDirty($('#f')); photoStrip($('#ph'), shots);
+  const pos = positionBlock($('#pos'));
+  if (type === 'bearing') {
+    const box = $('.hd'), draw = () => {
+      box.innerHTML = `<div class="pos ${heading ? 'ok' : ''}"><div class="tx"><small>${L('Richting', 'Bearing')}</small><b class="big">${heading ? `${degs(heading.true)} ${cardinal(heading.true)}` : L('Nog niet vastgelegd', 'Not recorded yet')}</b></div><div class="row"><button type="button" data-a="s">${L('Van kompas', 'From compass')}</button><button type="button" data-a="m">${L('Zelf invoeren', 'Type in')}</button></div></div>`;
+      $('[data-a=s]', box).onclick = async () => { await compass.start(); setTimeout(() => { if (compass.heading) { heading = compass.heading; dirty = true; draw(); } else toast(L('Geen kompassignaal op dit toestel.', 'No compass signal on this device.'), true); }, 400); };
+      $('[data-a=m]', box).onclick = async () => {
+        const r = await ask(L('Richting invoeren', 'Type in a bearing'), L('Graden ten opzichte van magnetisch noorden, 0 tot 360.', 'Degrees from magnetic north, 0 to 360.'), L('Overnemen', 'Use'), { input: L('Graden', 'Degrees'), required: true }); if (!r) return;
+        const v = parseFloat(r.text.replace(',', '.')); if (!(v >= 0 && v <= 360)) return toast(L('Voer een getal van 0 tot 360 in.', 'Enter a number from 0 to 360.'), true); heading = makeHeading(v, 'manual'); dirty = true; draw();
+      };
+    }; draw();
+  }
+  $('#f').onsubmit = submitter(async e => {
+    const d = Object.fromEntries(new FormData(e.target)), p = pos.value;
+    if (type === 'evidence' && !d.cat) return toast(L('Kies een categorie.', 'Choose a category.'), true);
+    if (type === 'bearing' && !heading) return toast(L('Leg eerst een richting vast.', 'Record a bearing first.'), true);
+    if (type === 'note' && !d.note.trim() && !d.title.trim()) return toast(L('Schrijf eerst een waarneming.', 'Write an observation first.'), true);
+    if (!p && !await ask(L('Zonder positie bewaren?', 'Save without a position?'), L('Er is nog geen GPS-positie. U kunt de plek ook op de kaart kiezen.', 'There is no GPS position yet. You can also choose the spot on the map.'), L('Zonder positie', 'Without position'))) return;
+    const it = { id: store.uid(), caseId: k.id, type, cat: d.cat, title: d.title.trim(), note: d.note.trim(), seal: d.seal?.trim(), pos: p, heading: heading || (type === 'photo' ? shots[0]?.heading : null) || undefined, photos: shots.map(photoMeta), by: me() };
+    await commit(k, it, shots);
+  });
+}
+const submitter = f => { let busy = false; return async e => { e.preventDefault(); if (busy) return; busy = true; try { await f(e); } catch (x) { fail(x); } finally { busy = false; } }; };
+async function commit(k, item, photos) {
+  await store.save({ kase: k, item, photos, action: 'created', by: me() }); dirty = false; navigator.vibrate?.(20);
+  toast(L(`Vastgelegd als nummer ${item.no}`, `Recorded as number ${item.no}`)); go(href(k, 'map'));
+}
+
+async function newDistance(k) {
+  const items = (await store.getItems(k.id)).filter(i => !i.withdrawn), placed = items.filter(i => i.pos), photos = items.flatMap(i => (i.photos || []).map((p, n) => ({ p, i, n })));
+  let mode = 'gps', ends = { a: null, b: null }, shot = null, res = null, ref = 10, undo = null; const local = [];
+  onLeave(() => { undo?.(); local.forEach(l => l()); });
+  app.innerHTML = caseHead(k, href(k, 'map')) + `<main class="wrap"><p class="kicker">${typeName('distance')}</p>
+    <div class="seg" role="tablist">${[['gps', L('Tussen punten', 'Between points')], ['photo', L('Op foto', 'On a photo')], ['manual', L('Zelf gemeten', 'Measured')]].map(([v, l]) => `<button role="tab" data-m="${v}">${l}</button>`).join('')}</div>
+    <form id="f"><div id="body"></div><div id="res" class="result" role="status"></div>${titleField('')}${noteField('')}<button class="btn wide">${L('Bewaren', 'Save')}</button></form></main>`;
+  wireCase(k); watchDirty($('#f'));
+  const show = () => {
+    const r = $('#res'); if (!res) { r.innerHTML = ''; return; } const f = mode === 'gps' ? gpsDist : dist;
+    r.innerHTML = `<b>${f(res.m)}</b><span>${res.err != null ? '± ' + f(res.err) : mode === 'gps' ? L('onzekerheid onbekend: een punt is op de kaart gekozen', 'uncertainty unknown: a point was chosen on the map') : ''}${res.bearing != null ? ` · ${degs(res.bearing)} ${cardinal(res.bearing)}` : ''}</span>${mode === 'gps' && res.err > res.m * 0.2 ? `<p class="warn">${L('Te kort voor GPS: de onzekerheid is meer dan 20% van de afstand. Meet dit op een foto of met de laser.', 'Too short for GPS: the uncertainty is more than 20% of the distance. Measure this on a photo or with the laser.')}</p>` : mode === 'photo' ? `<p>${L('De marge geldt voor het plaatsen van de punten, niet voor schuin fotograferen.', 'The margin covers placing the points, not photographing at an angle.')}</p>` : ''}`;
+  };
+  const draw = () => {
+    undo?.(); undo = null; res = null; $$('[data-m]').forEach(b => b.setAttribute('aria-selected', b.dataset.m === mode)); const body = $('#body');
+    if (mode === 'gps') {
+      const sel = e => `<div class="end"><span class="no evidence">${e.toUpperCase()}</span><div class="tx"><b>${ends[e] ? esc(ends[e].label) : L('Kies een punt', 'Choose a point')}</b><small class="mono">${ends[e] ? coord(ends[e]) + (ends[e].acc != null ? ` ±${num(ends[e].acc, 1)} m` : '') : ''}</small></div><button type="button" class="btn ghost" data-e="${e}">${ends[e] ? L('Wijzig', 'Change') : L('Kies', 'Choose')}</button></div>`;
+      body.innerHTML = sel('a') + sel('b'); $$('[data-e]', body).forEach(b => b.onclick = guard(async () => { const p = await choosePoint(placed); if (p) { ends[b.dataset.e] = p; dirty = true; draw(); } }));
+      if (ends.a && ends.b) res = { method: 'gps', m: geo.haversine(ends.a, ends.b), err: geo.combinedError(ends.a, ends.b), bearing: geo.bearing(ends.a, ends.b), a: ends.a, b: ends.b };
+    } else if (mode === 'manual') {
+      body.innerHTML = `<label class="fld"><span>${L('Afstand in meters', 'Distance in metres')}</span><input id="mm" inputmode="decimal" autocomplete="off"></label>`;
+      $('#mm').oninput = e => { const v = parseFloat(e.target.value.replace(',', '.')); res = v > 0 ? { method: 'manual', m: v, err: null } : null; show(); };
+    } else {
+      body.innerHTML = `<p class="hint">${L('Leg een voorwerp met bekende maat naast het spoor en fotografeer er recht boven. Zet de gele punten op die maat en de witte punten op wat u wilt meten.', 'Put an object of known size next to the evidence and photograph it from straight above. Place the yellow points on that object and the white points on what you want to measure.')}</p>
+        ${shot ? `<div id="rul"></div><label class="fld"><span>${L('Lengte tussen de gele punten (cm)', 'Length between the yellow points (cm)')}</span><input id="ref" inputmode="decimal" value="${num(ref, ref % 1 ? 1 : 0)}"></label>` : ''}
+        <div class="row wrapr"><button type="button" class="btn ghost" id="np">${shot ? L('Andere foto maken', 'Take another photo') : L('Foto maken', 'Take photo')}</button>${photos.length ? `<button type="button" class="btn ghost" id="op">${L('Foto uit zaak', 'Photo from case')}</button>` : ''}</div>`;
+      const use = (blob, meta, isNew) => { const url = URL.createObjectURL(blob); local.push(() => URL.revokeObjectURL(url)); shot = { url, meta, isNew }; dirty = true; draw(); };
+      $('#np').onclick = guard(async () => { const [s] = await takePhotos({ single: true }); if (s) use(s.blob, s, true); });
+      if ($('#op')) $('#op').onclick = guard(async () => {
+        const r = await sheet(`<h2>${L('Kies een foto', 'Choose a photo')}</h2><div class="strip grid">${photos.map(({ p, i, n }, x) => `<button value="${x + 1}"><img data-p="${esc(p.id)}" alt="${L('Foto', 'Photo')} ${i.no}-${n + 1}"></button>`).join('')}</div>`, fillPhotos);
+        if (r) { const x = photos[r.value - 1]; use(await store.getBlob(x.p.id), { ...x.p, from: x.i.no }, false); }
+      });
+      if (shot) {
+        let pts, slop; const calc = () => { const r = pts && geo.photoLength(...pts, ref / 100, slop); res = r ? { method: 'photo', m: r.len, err: r.err, ref: ref / 100, pts, photo: shot.meta.id, from: shot.meta.from } : null; show(); };
+        undo = photoRuler($('#rul'), shot.url, (p, s) => { pts = p; slop = s; calc(); });
+        $('#ref').oninput = e => { ref = parseFloat(e.target.value.replace(',', '.')) || 0; calc(); };
+      }
+    }
+    show();
+  };
+  $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); }); draw();
+  $('#f').onsubmit = submitter(async e => {
+    if (!res) return toast(L('Er is nog geen afstand om te bewaren.', 'There is no distance to save yet.'), true);
+    const d = Object.fromEntries(new FormData(e.target)), ph = mode === 'photo' && shot.isNew ? [shot.meta] : [], here = gps.fresh();
+    await commit(k, { id: store.uid(), caseId: k.id, type: 'distance', title: d.title.trim(), note: d.note.trim(), dist: res, pos: mode === 'gps' ? null : ph[0]?.pos || (mode === 'manual' && here ? { ...here, src: 'gps' } : null), photos: ph.map(photoMeta), by: me() }, ph);
+  });
+}
+async function choosePoint(placed) {
+  const r = await sheet(`<h2>${L('Kies een punt', 'Choose a point')}</h2><div class="opts"><button value="here">${icon('locate')}<span>${L('Waar ik nu sta', 'Where I am standing')}</span></button><button value="map">${icon('map')}<span>${L('Op de kaart', 'On the map')}</span></button>${placed.map((i, n) => `<button value="${n}"><span class="no ${i.type}">${i.no}</span><span>${esc(label(i))}</span></button>`).join('')}</div>`);
+  if (!r) return null;
+  if (r.value === 'map') { const p = await pickOnMap(gps.last || placed[0]?.pos); return p && { ...p, acc: null, label: L('Kaartpunt', 'Map point') }; }
+  if (r.value === 'here') {
+    let block; const s = await sheet(`<h2>${L('Uw positie', 'Your position')}</h2><div id="here"></div><div class="row"><button class="btn ghost" value="">${L('Annuleren', 'Cancel')}</button><button class="btn" value="ok">${L('Overnemen', 'Use')}</button></div>`, d => block = positionBlock($('#here', d)));
+    const p = s && block.value; if (s && !p) toast(L('Nog geen positie.', 'No position yet.'), true); return p ? { lat: p.lat, lon: p.lon, acc: p.acc, ts: p.ts, label: L('Eigen positie', 'Own position') } : null;
+  }
+  const i = placed[+r.value]; return { lat: i.pos.lat, lon: i.pos.lon, acc: i.pos.acc, item: i.no, label: `${i.no} ${label(i)}` };
+}
+
+// ---------- detail ----------
+async function detail(k, id) {
+  const i = await store.getItem(id); if (!i) return go(href(k, 'items'));
+  const lockd = k.closed || i.withdrawn;
+  app.innerHTML = caseHead(k, href(k, 'items')) + `<main class="wrap detail ${i.withdrawn ? 'off' : ''}"><div class="dh"><span class="no ${i.type}">${i.no}</span><h2>${esc(label(i))}</h2></div>
+    ${i.withdrawn ? `<p class="warn">${L('Ingetrokken', 'Withdrawn')}: ${esc(i.withdrawn.reason)}</p>` : ''}${(i.photos || []).map((p, n) => `<figure><img data-p="${esc(p.id)}" alt="${L('Foto', 'Photo')} ${n + 1}"><figcaption>${when(p.ts)}${p.pos ? ` · ${coord(p.pos)} ±${num(p.pos.acc)} m` : ` · ${L('geen GPS-positie', 'no GPS position')}`}${p.heading ? ` · ${degs(p.heading.true)} ${cardinal(p.heading.true)}` : ''}</figcaption></figure>`).join('')}
+    ${i.note ? `<p class="pre">${esc(i.note)}</p>` : ''}<dl>${facts(i).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
+    ${lockd ? '' : `<div class="row wrapr"><button class="btn" id="ed">${L('Aanvullen', 'Edit')}</button>${i.photos?.length || i.type !== 'track' ? `<button class="btn ghost" id="ap">${L('Foto toevoegen', 'Add photo')}</button>` : ''}<button class="btn ghost" id="wd">${L('Intrekken', 'Withdraw')}</button></div><p class="hint">${L('Positie, metingen en foto’s liggen vast. Klopt er iets niet, trek de vastlegging dan in en maak een nieuwe.', 'Position, measurements and photos are fixed. If something is wrong, withdraw the record and make a new one.')}</p>`}</main>` + nav(k, '');
+  wireCase(k); fillPhotos(app); if (lockd) return;
+  $('#ed').onclick = guard(async () => {
+    const r = await sheet(`<h2>${L('Vastlegging aanvullen', 'Edit record')}</h2>${i.type === 'evidence' ? chips(i.cat) : ''}${titleField(i.title)}${noteField(i.note)}${i.type === 'evidence' ? sealField(i.seal) : ''}<div class="row"><button class="btn ghost" formnovalidate value="">${L('Annuleren', 'Cancel')}</button><button class="btn" value="ok">${L('Bewaren', 'Save')}</button></div>`);
+    if (!r) return; const before = {};
+    for (const f of ['cat', 'title', 'note', 'seal']) if (r.data[f] != null && r.data[f].trim() !== (i[f] ?? '')) { before[f] = i[f] ?? ''; i[f] = r.data[f].trim(); }
+    if (Object.keys(before).length) await store.save({ kase: k, item: i, action: 'edited', by: me(), detail: { before } }); route();
+  });
+  $('#ap').onclick = guard(async () => { const s = await takePhotos(); if (!s.length) return; i.photos = [...(i.photos || []), ...s.map(photoMeta)]; await store.save({ kase: k, item: i, photos: s, action: 'edited', by: me(), detail: { photosAdded: s.map(p => p.sha256) } }); route(); });
+  $('#wd').onclick = guard(async () => {
+    const r = await ask(L('Vastlegging intrekken?', 'Withdraw this record?'), L('De vastlegging blijft zichtbaar in het dossier, doorgestreept en met uw reden.', 'The record stays visible in the file, struck through and with your reason.'), L('Intrekken', 'Withdraw'), { danger: true, input: L('Reden', 'Reason'), required: true });
+    if (!r?.text.trim()) return; i.withdrawn = { ts: new Date().toISOString(), reason: r.text.trim(), by: me() }; await store.save({ kase: k, item: i, action: 'withdrawn', by: me() }); route();
+  });
+}
+
+// ---------- file ----------
+async function fileTab(k) {
+  const items = await store.getItems(k.id), log = await store.getLog(k.id), check = await store.verify(k.id);
+  app.innerHTML = caseHead(k) + `<main class="wrap"><p class="kicker">${L('Dossier', 'File')}</p>
+    <dl>${[[L('Onderzoeker', 'Investigator'), k.by], [L('Gebied', 'Area'), k.area || '–'], [L('Geopend', 'Opened'), when(k.createdAt)], [L('Vastleggingen', 'Records'), items.length], [L('Foto’s', 'Photos'), check.photos]].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${k.note ? `<p class="pre">${esc(k.note)}</p>` : ''}
+    <button class="btn wide" id="ex">${L('Dossier exporteren', 'Export case file')}</button><button class="btn ghost wide" id="rp">${L('Rapport bekijken', 'View report')}</button>
+    <p class="hint">${L('De export is één ZIP met rapport, foto’s, tabel (CSV), kaart (GeoJSON) en routes (GPX). Bewaar hem ook als reservekopie: de zaak staat alleen op dit toestel.', 'The export is one ZIP with report, photos, table (CSV), map (GeoJSON) and tracks (GPX). Keep it as a backup too: the case exists only on this device.')}</p>
+    <section class="check ${check.ok ? 'ok' : 'bad'}"><b>${check.ok ? L('Logboek klopt', 'Log is intact') : L('Logboek klopt niet', 'Log does not match')}</b><p>${check.ok ? L(`${check.entries} regels en ${check.photos} foto’s komen overeen met hun vingerafdruk.`, `${check.entries} entries and ${check.photos} photos match their fingerprints.`) : esc(describeProblems(check.problems))}</p><small class="mono">${L('Zegel', 'Seal')} ${esc(check.seal)}</small></section>
+    <details><summary>${L('Logboek', 'Activity log')} (${log.length})</summary><ol class="log">${[...log].reverse().map(e => `<li><span>${when(e.ts)}</span> ${esc(actionName(e.action))}${e.no ? ' #' + esc(e.no) : ''} · ${esc(e.by)}</li>`).join('')}</ol></details>
+    <div class="row wrapr end2"><button class="btn ghost" id="cl">${k.closed ? L('Zaak heropenen', 'Reopen case') : L('Zaak sluiten', 'Close case')}</button><button class="btn ghost danger-t" id="rm">${L('Verwijderen', 'Delete')}</button></div></main>` + nav(k, 'file');
+  wireCase(k);
+  $('#ex').onclick = guard(async e => {
+    const b = e.currentTarget, t = b.textContent; b.disabled = true; b.textContent = L('Bezig met inpakken…', 'Packing…');
+    try {
+      await store.save({ kase: k, action: 'exported', by: me() });
+      const z = await buildZip(k, items, await store.getLog(k.id)), file = new File([z.blob], z.name, { type: 'application/zip' });
+      if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
+        // Sharing needs a fresh tap: packing may have taken too long.
+        const r = await sheet(`<h2>${L('Dossier staat klaar', 'Case file is ready')}</h2><p>${esc(z.name)} · ${num(z.blob.size / 1e6, 1)} MB</p><div class="row"><button class="btn ghost" value="dl">${L('Downloaden', 'Download')}</button><button type="button" class="btn" id="sh">${L('Delen', 'Share')}</button></div>`, d => $('#sh', d).onclick = () => navigator.share({ files: [file], title: k.ref }).then(() => d.close(''), x => x.name !== 'AbortError' && fail(x)));
+        if (r?.value === 'dl') download(file);
+      } else { download(file); toast(L('Dossier gedownload', 'Case file downloaded')); }
+    } finally { b.disabled = false; b.textContent = t; }
+  });
+  $('#rp').onclick = guard(async () => {
+    const urls = new Map(); for (const i of items) for (const p of i.photos || []) { const b = await store.getBlob(p.id); urls.set(p.id, b ? URL.createObjectURL(b) : ''); }
+    const d = document.createElement('dialog'); d.className = 'full rep'; d.innerHTML = `<div class="repbar"><button class="btn ghost light" data-c>${L('Sluiten', 'Close')}</button><button class="btn gold" data-p>${L('Afdrukken of PDF', 'Print or PDF')}</button></div><iframe sandbox="allow-same-origin allow-modals" title="${L('Rapport', 'Report')}"></iframe>`;
+    const f = $('iframe', d); f.srcdoc = await report(k, items, log, check, (i, n, p) => urls.get(p.id)); document.body.append(d); d.showModal();
+    const end = () => { removeEventListener('hashchange', end); urls.forEach(u => URL.revokeObjectURL(u)); d.close(); d.remove(); }; addEventListener('hashchange', end);
+    d.oncancel = e => { e.preventDefault(); end(); }; $('[data-c]', d).onclick = end; $('[data-p]', d).onclick = () => f.contentWindow.print();
+  });
+  $('#cl').onclick = guard(async () => {
+    if (!k.closed) { if (tracker.state?.caseId === k.id) return toast(L('Stop eerst de lopende route.', 'Stop the running track first.'), true); if (!await ask(L('Zaak sluiten?', 'Close this case?'), L('Er kan dan niets meer worden toegevoegd of aangepast. Heropenen kan, en komt in het logboek.', 'Nothing can be added or changed after that. You can reopen it, which is logged.'), L('Sluiten', 'Close case'))) return; }
+    const n = { ...k, closed: k.closed ? null : new Date().toISOString() }; await store.save({ kase: n, action: n.closed ? 'closed' : 'reopened', by: me() }); route();
+  });
+  $('#rm').onclick = guard(async () => {
+    const r = await ask(L('Zaak definitief verwijderen?', 'Delete this case for good?'), L(`Alle ${items.length} vastleggingen en ${check.photos} foto’s verdwijnen van dit toestel. Dit kan niet ongedaan worden gemaakt. Typ het zaaknummer om te bevestigen: ${k.ref}`, `All ${items.length} records and ${check.photos} photos are removed from this device. This cannot be undone. Type the case number to confirm: ${k.ref}`), L('Verwijderen', 'Delete'), { danger: true, input: L('Zaaknummer', 'Case number'), required: true });
+    if (!r) return; if (r.text.trim() !== k.ref) return toast(L('Zaaknummer komt niet overeen.', 'Case number does not match.'), true);
+    if (tracker.state?.caseId === k.id) { tracker.stop(); tracker.clear(); } await store.removeCase(k.id); toast(L('Zaak verwijderd', 'Case deleted')); go('#/');
+  });
+}
+function download(file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+
+// ---------- settings ----------
+async function settingsPage() {
+  const est = await navigator.storage?.estimate?.() || {}, kept = await navigator.storage?.persisted?.(), ready = !!(await navigator.serviceWorker?.getRegistration())?.active, tiles = await caches.open('df-tiles').then(c => c.keys()).then(x => x.length, () => 0);
+  app.innerHTML = header({ back: '#/', over: 'Dikaris Field', title: L('Instellingen', 'Settings') }) + `<main class="wrap"><form id="f">
+    <label class="fld"><span>${L('Uw naam (komt bij elke vastlegging)', 'Your name (added to every record)')}</span><input name="name" value="${esc(me())}" autocomplete="name"></label>
+    <label class="fld"><span>${L('Taal', 'Language')}</span><select name="lang"><option value="nl" ${lang() === 'nl' ? 'selected' : ''}>Nederlands</option><option value="en" ${lang() === 'en' ? 'selected' : ''}>English</option></select></label>
+    <label class="fld"><span>${L('Magnetische declinatie (graden, oost is plus)', 'Magnetic declination (degrees, east is plus)')}</span><input name="decl" inputmode="decimal" value="${esc(settings.decl || 0)}"></label>
+    <p class="hint">${L('Telefoons wijzen naar het magnetische noorden. Vul de declinatie van uw gebied in om richtingen naar het ware noorden om te rekenen. Laat 0 staan als u die niet kent.', 'Phones point to magnetic north. Enter the declination for your area to convert bearings to true north. Leave it at 0 if you do not know it.')}</p>
+    <button class="btn wide">${L('Bewaren', 'Save')}</button></form><p class="kicker">${L('Dit toestel', 'This device')}</p>
+    <dl><dt>${L('Offline gebruik', 'Offline use')}</dt><dd>${ready ? L('Klaar', 'Ready') : L('Nog niet klaar: open de app één keer met internet', 'Not ready: open the app once with a connection')}</dd><dt>${L('Opslag', 'Storage')}</dt><dd>${num((est.usage || 0) / 1e6, 1)} MB ${L('gebruikt', 'used')}</dd><dt>${L('Bewaarzekerheid', 'Protection')}</dt><dd>${kept ? L('Browser ruimt niets zelf op', 'Browser will not clear data by itself') : L('Browser kan data opruimen. Installeer de app op het beginscherm en exporteer vaak.', 'Browser may clear data. Install the app on the home screen and export often.')}</dd><dt>${L('Kaartdelen', 'Map tiles')}</dt><dd>${num(tiles)}</dd></dl>
+    ${tiles ? `<button class="btn ghost" id="ct">${L('Kaartdelen wissen', 'Clear map tiles')}</button>` : ''}</main>`;
+  $('#f').onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), v = parseFloat(d.decl.replace(',', '.') || 0); if (!(Math.abs(v) <= 180)) return toast(L('Declinatie moet een getal zijn.', 'Declination must be a number.'), true); settings.name = d.name.trim(); settings.lang = d.lang; settings.decl = v; document.documentElement.lang = d.lang; toast(L('Bewaard', 'Saved')); go('#/'); };
+  if ($('#ct')) $('#ct').onclick = async () => { await caches.delete('df-tiles'); route(); };
+}
+
+// ---------- router ----------
+async function route() {
+  const h = location.hash || '#/';
+  if (dirty && !skipGuard && h !== current) {
+    const to = h; history.replaceState(null, '', current);
+    if (await ask(L('Niet bewaard', 'Not saved'), L('Als u nu weggaat, is deze invoer weg.', 'If you leave now, this entry is lost.'), L('Weggaan', 'Leave'), { danger: true })) { dirty = false; go(to); } return;
+  }
+  skipGuard = false; dirty = false; current = h; const my = ++seq;
+  cleanups.forEach(f => f()); cleanups = [];
+  const [, a, id, tab, x] = h.split('/');
+  try {
+    if (a === 'c') {
+      const k = await store.getCase(id); if (my !== seq) return; if (!k) return go('#/');
+      if (tab === 'items' || tab === 'map') await caseTabs(k, tab); else if (tab === 'compass') compassTab(k); else if (tab === 'file') await fileTab(k);
+      else if (tab === 'new' && !k.closed) await newItem(k, x); else if (tab === 'i') await detail(k, x); else return go(href(k, 'map'));
+    } else if (a === 'new') newCase(); else if (a === 'settings') await settingsPage(); else await home();
+  } catch (e) { fail(e); }
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+document.documentElement.lang = lang(); tracker.resume(); route();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('offline mode unavailable', e));
