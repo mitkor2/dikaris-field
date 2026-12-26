@@ -1,3 +1,4 @@
+import * as store from './store.js';
 import { headingFromEuler, norm360, haversine } from './geo.js';
 import { settings } from './ui.js';
 
@@ -55,11 +56,13 @@ export const makeHeading = (mag, src) => { const decl = Number(settings.decl) ||
 
 // Walked track. Survives a reload: points are kept in localStorage until the track is saved.
 export const tracker = (() => {
-  const ev = emitter(); let off = null, seen = 0, wake = null;
+  const ev = emitter(); let off = null, seen = 0, wake = null, cur = null;
+  // With a passcode the points are stored encrypted, else in localStorage.
+  const put = s => { if (store.keyed()) { cur = s; store.putTrack(s).catch(e => console.warn('track not stored', e)); } else settings.track = s; };
   const awake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch { /* battery saver */ } };
   const o = {
-    on: ev.on, get state() { return settings.track; },
-    start(caseId) { settings.track = { caseId, start: new Date().toISOString(), pts: [] }; o.resume(); },
+    on: ev.on, get state() { return store.keyed() ? cur : settings.track; }, async load() { if (store.keyed()) cur = await store.getTrack().catch(() => null); },
+    start(caseId) { put({ caseId, start: new Date().toISOString(), pts: [] }); o.resume(); },
     resume() {
       if (off || !o.state) return; seen = 0; gps.start(); awake();
       off = gps.on(p => {
@@ -67,12 +70,12 @@ export const tracker = (() => {
         const now = Date.parse(p.ts), gap = s.pts.length && now - seen > 30000, lp = s.pts.at(-1); seen = now;
         if (lp && !gap && haversine(lp, p) < Math.max(4, p.acc / 2)) return;
         s.pts.push({ lat: p.lat, lon: p.lon, acc: p.acc, ts: p.ts, ...(gap ? { g: 1 } : {}) });
-        settings.track = s; ev.emit(s);
+        put(s); ev.emit(s);
       });
       ev.emit(o.state);
     },
     stop() { const s = o.state; off?.(); off = null; wake?.release?.(); wake = null; return s; },
-    clear() { settings.track = null; ev.emit(null); },
+    clear() { put(null); ev.emit(null); },
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && off) awake(); });
   return o;

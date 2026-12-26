@@ -8,7 +8,9 @@ import * as store from './store.js';
 const lib = () => window.jspdf ? Promise.resolve(window.jspdf.jsPDF) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/jspdf.js'; s.onload = () => ok(window.jspdf.jsPDF); s.onerror = () => no(new Error('PDF')); document.head.append(s); });
 const b64 = async u => { const a = new Uint8Array(await (await fetch(u)).arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
 // The font holds Latin, Greek and Cyrillic. Anything else gets a visible replacement mark, not a silent gap.
-const clean = s => String(s ?? '').normalize('NFC').replace(/[\u202F\u2009\u00A0\t]/g, ' ').replace(/\r/g, '').replace(/→/g, '–').replace(/[^\n\u0020-\u024F\u0300-\u045F\u0490\u0491\u1E00-\u1EFF\u2010-\u2027\u2030\u2032\u2033\u2039\u203A\u20AC\u2116\u2122\u2212]/gu, '\uFFFD');
+let lost = false;
+const clean = s => { const r = cleaned(s); if (r.includes('\uFFFD')) lost = true; return r; };
+const cleaned = s => String(s ?? '').normalize('NFC').replace(/[\u202F\u2009\u00A0\t]/g, ' ').replace(/\r/g, '').replace(/→/g, '–').replace(/[^\n\u0020-\u024F\u0300-\u045F\u0490\u0491\u1E00-\u1EFF\u2010-\u2027\u2030\u2032\u2033\u2039\u203A\u20AC\u2116\u2122\u2212]/gu, '\uFFFD');
 
 export async function drawn(svg, w, h, type = 'image/png') { // SVG -> picture
   const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode();
@@ -22,7 +24,7 @@ export async function shrunk(blob, max = 1500) {
 
 export async function buildPdf(kase, items, log) {
   const [JsPDF, reg, bold, check] = await Promise.all([lib(), b64('assets/noto-pdf-400.ttf'), b64('assets/noto-pdf-600.ttf'), store.verify(kase.id)]);
-  const d = new JsPDF({ unit: 'mm', format: 'a4', compress: true }), X = 18, W = 174, BOTTOM = 277; let y = 18;
+  lost = false; const d = new JsPDF({ unit: 'mm', format: 'a4', compress: true }), X = 18, W = 174, BOTTOM = 277; let y = 18;
   d.addFileToVFS('r.ttf', reg); d.addFont('r.ttf', 'Noto', 'normal'); d.addFileToVFS('b.ttf', bold); d.addFont('b.ttf', 'Noto', 'bold');
   d.setProperties({ title: clean(`${kase.ref} ${kase.title}`), creator: 'Dikaris Field' });
   const NAVY = [13, 29, 44], SLATE = [62, 74, 89], RED = [155, 44, 31];
@@ -75,6 +77,7 @@ export async function buildPdf(kase, items, log) {
   }
   // fingerprints of sound and video, which cannot be printed
   const rec = items.flatMap(i => (i.media || []).map((m, k) => [mediaLabel(i, k, m), 'SHA-256 ' + m.sha256])); if (rec.length) { head(L('Geluid en video', 'Sound and video')); pairs(rec); }
+  if (lost) text(L('Sommige tekens kunnen in deze PDF niet worden getoond (\uFFFD). In het Word-verslag en in de ZIP staan ze wel.', 'Some characters cannot be shown in this PDF (\uFFFD). The Word report and the ZIP do have them.'), { size: 9, b: true });
   head(L('Logboek', 'Activity log')); text(checkText(check), { size: 8.5, b: !check.ok, col: check.ok ? SLATE : RED }); text(`${L('Zegel', 'Seal')}: ${check.seal}`, { size: 7.5, col: SLATE, gap: 2 });
   for (const e of log) { font(8); const a = wrap(`${actionName(e.action)}${e.no ? ' #' + e.no : ''}`, 66), by = wrap(e.by, 50), h = Math.max(a.length, by.length) * 3.8 + 0.6; need(h); font(8, false, SLATE); d.text(String(e.seq), X, y + 3); d.text(clean(when(e.ts)), X + 10, y + 3); font(8); d.text(a, X + 56, y + 3); d.text(by, X + 124, y + 3); y += h; }
   const N = d.getNumberOfPages(); for (let n = 1; n <= N; n++) { d.setPage(n); font(8, false, SLATE); d.text(clean(kase.ref).slice(0, 70), X, 288); d.text(`${n} / ${N}`, X + W, 288, { align: 'right' }); }

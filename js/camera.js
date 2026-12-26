@@ -1,4 +1,4 @@
-import { $, L, icon, coord, degs, cardinal, num, toast } from './ui.js';
+import { $, L, icon, coord, degs, cardinal, num, toast, form, sureToLeave } from './ui.js';
 import { gps, compass } from './sensors.js';
 import { sha256, uid } from './store.js';
 
@@ -37,11 +37,11 @@ export async function takePhotos({ single } = {}) {
       $('.cam-ok', d).textContent = shots.length ? `${L('Klaar', 'Done')} (${shots.length})` : L('Camera-app', 'Camera app');
     };
     hud(); const t = setInterval(hud, 250);
-    let ended = false;
-    const end = r => { if (ended) return; ended = true; clearInterval(t); stream.getTracks().forEach(x => x.stop()); removeEventListener('hashchange', cancel); d.close(); d.remove(); resolve(r); };
-    const cancel = () => end([]); addEventListener('hashchange', cancel);
+    let ended = false; const was = form.dirty; d.setAttribute('aria-label', L('Foto maken', 'Take photo'));
+    const end = r => { if (ended) return; ended = true; clearInterval(t); stream.getTracks().forEach(x => x.stop()); removeEventListener('leave', cancel); form.dirty = was; d.close(); d.remove(); resolve(r); };
+    const cancel = () => end([]); addEventListener('leave', cancel); d.addEventListener('close', () => end(shots));
     d.addEventListener('cancel', e => { e.preventDefault(); end(shots); });
-    $('.cam-x', d).onclick = cancel;
+    $('.cam-x', d).onclick = async () => { if (!shots.length || await sureToLeave()) cancel(); };
     $('.cam-ok', d).onclick = async () => { if (shots.length) return end(shots); const p = await systemCamera(); if (p) end([p]); };
     $('.shutter', d).onclick = async e => {
       const b = e.currentTarget; if (b.disabled || !v.videoWidth) return; b.disabled = true; d.classList.add('flash');
@@ -52,7 +52,7 @@ export async function takePhotos({ single } = {}) {
           const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
           blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.93));
         }
-        shots.push(await record(blob, 'camera')); navigator.vibrate?.(30); if (single) return end(shots); hud();
+        shots.push(await record(blob, 'camera')); form.dirty = true; navigator.vibrate?.(30); if (single) return end(shots); hud();
       } catch (err) { toast(err.message, true); }
       finally { b.disabled = false; d.classList.remove('flash'); }
     };

@@ -25,9 +25,15 @@ const write = async (stores, f) => { const tx = (await db()).transaction(stores,
 // ---------- passcode lock ----------
 // Optional. Case data is encrypted with a random key (AES-GCM); that key is stored wrapped with the passcode.
 // Records written before the lock was turned on stay readable and are encrypted at the next unlock.
-let key = null;
+let key = null, vid = null; // vid: which lock this key belongs to
 const te = new TextEncoder(), td = new TextDecoder(), ALL = ['cases', 'items', 'blobs', 'log'];
-const IDX = { cases: ['id'], items: ['id', 'caseId'], blobs: ['id', 'caseId'], log: ['caseId', 'seq'] };
+const IDX = { cases: ['id'], items: ['id', 'caseId'], blobs: ['id', 'caseId'], log: ['caseId', 'seq'], track: ['id'] };
+// Other open windows must notice when the lock is turned on, off or erased.
+const chan = 'BroadcastChannel' in window ? new BroadcastChannel('dikaris-lock') : null;
+export const onLockChange = f => { if (chan) chan.onmessage = f; };
+const err = c => Object.assign(new Error(c), { code: c });
+// Never write without the key that belongs to this device now: that would leave data in plain text or unreadable for good.
+async function rightKey() { const v = await read('meta', s => s.get('vault')); if ((v?.vid ?? null) !== vid) throw err('lock-changed'); }
 const wrapKey = async (code, salt, iter) => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, await crypto.subtle.importKey('raw', te.encode(code.normalize('NFC')), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 async function seal(store, rec, k = key) {
   if (!k || rec.enc) return rec;
@@ -51,22 +57,28 @@ async function sweep(convert, onprogress = () => {}) {
 export const lockState = async () => ({ on: !!await read('meta', s => s.get('vault')), open: !!key });
 export async function unlock(code) {
   const v = await read('meta', s => s.get('vault'));
-  try { key = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.iv }, await wrapKey(code, v.salt, v.iter), v.wrapped), 'AES-GCM', false, ['encrypt', 'decrypt']); } catch { return false; }
+  try { key = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.iv }, await wrapKey(code, v.salt, v.iter), v.wrapped), 'AES-GCM', false, ['encrypt', 'decrypt']); vid = v.vid; } catch { return false; }
   if (v.pending) lock(async () => { await sweep(seal); await write(['meta'], tx => tx.objectStore('meta').put({ ...v, pending: false })); }).catch(e => console.warn('encryption not finished', e));
   return true;
 }
 export const enableLock = (code, onprogress) => lock(async () => {
+  await rightKey(); if (vid) throw err('lock-changed');
   const raw = crypto.getRandomValues(new Uint8Array(32)), salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 600000;
-  const v = { id: 'vault', salt, iv, iter, wrapped: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await wrapKey(code, salt, iter), raw), pending: true };
+  const v = { id: 'vault', vid: uid(), salt, iv, iter, wrapped: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await wrapKey(code, salt, iter), raw), pending: true };
   await write(['meta'], tx => tx.objectStore('meta').put(v));
-  key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); vid = v.vid; chan?.postMessage(1);
   await sweep(seal, onprogress); await write(['meta'], tx => tx.objectStore('meta').put({ ...v, pending: false }));
 });
 export const disableLock = onprogress => lock(async () => {
+  await rightKey();
   const v = await read('meta', s => s.get('vault')); await write(['meta'], tx => tx.objectStore('meta').put({ ...v, pending: true }));
-  await sweep(unseal, onprogress); await write(['meta'], tx => tx.objectStore('meta').delete('vault')); key = null;
+  await sweep(unseal, onprogress); await write(['meta'], tx => tx.objectStore('meta').delete('vault')); key = vid = null; chan?.postMessage(1);
 });
-export const eraseAll = () => lock(async () => { await write([...ALL, 'meta'], tx => [...ALL, 'meta'].forEach(s => tx.objectStore(s).clear())); key = null; });
+export const eraseAll = () => lock(async () => { await write([...ALL, 'meta'], tx => [...ALL, 'meta'].forEach(s => tx.objectStore(s).clear())); key = vid = null; for (const k of ['track', 'name', 'backup']) localStorage.removeItem('df.' + k); await caches.delete('df-tiles'); chan?.postMessage(1); });
+// A running track, kept here instead of in localStorage while the lock is on.
+export const keyed = () => !!key;
+export const putTrack = s => lock(async () => { await rightKey(); const r = s && await seal('track', { id: 'track', s }); await write(['meta'], tx => s ? tx.objectStore('meta').put(r) : tx.objectStore('meta').delete('track')); });
+export const getTrack = async () => (await unseal('track', await read('meta', s => s.get('track'))))?.s ?? null;
 
 // ---------- library ----------
 export const listLibrary = async kind => (await read('library', s => s.getAll())).filter(x => x.kind === kind);
@@ -81,7 +93,7 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 export const sha256 = async d => hex(await crypto.subtle.digest('SHA-256', typeof d === 'string' ? new TextEncoder().encode(d) : d instanceof Blob ? await d.arrayBuffer() : d));
 export const entryHash = e => sha256(canonical({ ...e, hash: undefined }));
 
-export const listCases = async () => (await unsealAll('cases', await read('cases', s => s.getAll()))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+export const listCases = async () => (await unsealAll('cases', await read('cases', s => s.getAll()))).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 export const getCase = async id => unseal('cases', await read('cases', s => s.get(id)));
 export const getItems = async id => (await unsealAll('items', await read('items', s => s.index('caseId').getAll(id)))).sort((a, b) => a.no - b.no);
 export const getItem = async id => unseal('items', await read('items', s => s.get(id)));
@@ -96,7 +108,10 @@ const done = tx => new Promise((ok, no) => { tx.oncomplete = ok; tx.onerror = tx
 
 // action: created | edited | withdrawn | closed | reopened | exported | ...
 export const save = ({ kase, item, photos = [], action, by, detail }) => lock(async () => {
-  const now = new Date().toISOString(), caseId = kase.id;
+  await rightKey(); const now = new Date().toISOString(), caseId = kase.id, was = await getCase(caseId);
+  // Exporting is logged but changes nothing. Any other save must build on what is stored now, not on an older copy from another window.
+  if (action === 'exported' && was) kase = was; else if (!item && was && (was.rev || 0) !== (kase.rev || 0)) throw err('changed');
+  if (item) { const o = await getItem(item.id); if (o ? o.updatedAt !== item.updatedAt : item.updatedAt) throw err('changed'); if (!was) throw err('changed'); } else if (action !== 'exported') kase.rev = (kase.rev || 0) + 1;
   if (item && item.no == null) item.no = Math.max(0, ...(await getItems(caseId)).map(i => i.no)) + 1;
   const subject = item || kase;
   subject.updatedAt = now; subject.createdAt ??= now;
@@ -104,7 +119,7 @@ export const save = ({ kase, item, photos = [], action, by, detail }) => lock(as
   const e = { caseId, seq: (last?.seq ?? 0) + 1, ts: now, action, subject: subject.id, no: item?.no ?? null, by: by || '', detail: detail ?? null, content: await sha256(canonical(contentOf(subject))), prev: last?.hash ?? '' };
   e.hash = await entryHash(e);
   // Encrypting is asynchronous, so everything is prepared before the transaction opens; the lock keeps other tabs out.
-  const c = await seal('cases', item ? { ...await getCase(caseId) ?? kase, updatedAt: now } : kase), it = item && await seal('items', item), le = await seal('log', e);
+  const c = await seal('cases', item ? { ...was, updatedAt: now } : kase), it = item && await seal('items', item), le = await seal('log', e);
   const bl = []; for (const p of photos) bl.push(await seal('blobs', { id: p.id, caseId, blob: p.blob }));
   await write(ALL, tx => {
     tx.objectStore('cases').put(c); if (it) tx.objectStore('items').put(it);
@@ -113,7 +128,7 @@ export const save = ({ kase, item, photos = [], action, by, detail }) => lock(as
   return subject;
 });
 // A case's updatedAt moves with every item, so it is not part of the hashed content.
-export const contentOf = s => ({ ...s, updatedAt: undefined });
+export const contentOf = s => ({ ...s, updatedAt: undefined, rev: undefined });
 
 export async function verify(caseId, src) {
   const kase = src?.kase ?? await getCase(caseId), items = src?.items ?? await getItems(caseId), log = src?.log ?? await getLog(caseId);
@@ -136,7 +151,7 @@ export async function verify(caseId, src) {
 }
 // An export of a case that is already here is an update when its log continues the log on this device.
 export const importCase = ({ kase, items, log, blobs }) => lock(async () => {
-  const mine = await getLog(kase.id), err = c => Object.assign(new Error(c), { code: c });
+  await rightKey(); const mine = await getLog(kase.id);
   if (mine.length) {
     const same = mine.every((e, n) => n >= log.length || e.hash === log[n].hash);
     if (!same) throw err('diverged'); if (mine.length >= log.length) throw err('exists');

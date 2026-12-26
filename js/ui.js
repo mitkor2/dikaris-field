@@ -62,18 +62,30 @@ export function toast(msg, bad) {
   try { t.hidePopover(); } catch {} t.showPopover?.();
   clearTimeout(tt); tt = setTimeout(() => { try { t.hidePopover(); } catch {} }, bad ? 6000 : 3200);
 }
+// Unsaved input anywhere, also in an open dialog. The router asks before leaving, and only then tells dialogs to close ("leave").
+export const form = { dirty: false };
+// Numbers typed by hand: a comma or a point for decimals and nothing else, so 3 cm never becomes 3 metres.
+export const parseNum = s => { const t = String(s ?? '').trim(); return /^-?\d+([.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : NaN; };
 // Modal sheet. Resolves with the clicked button's value, or null when dismissed.
-export function sheet(html, onopen) {
+// check(data, dialog) may keep the sheet open by returning false, so nothing typed is lost.
+export function sheet(html, onopen, check) {
   return new Promise(ok => {
-    const d = document.createElement('dialog'); d.className = 'sheet'; d.innerHTML = `<form method="dialog">${html}</form>`;
-    document.body.append(d);
-    d.addEventListener('click', e => { if (e.target === d) d.close(''); });
-    const nav = () => d.close(''); addEventListener('hashchange', nav);
-    d.addEventListener('close', () => { removeEventListener('hashchange', nav); const data = Object.fromEntries(new FormData($('form', d))); d.remove(); ok(d.returnValue ? { value: d.returnValue, data } : null); });
+    const d = document.createElement('dialog'), was = form.dirty; let touched = false; d.className = 'sheet'; d.innerHTML = `<form method="dialog">${html}</form>`;
+    document.body.append(d); const f = $('form', d), h = $('h2', d); if (h) d.setAttribute('aria-label', h.textContent);
+    // Cancel must not be the button that Enter presses.
+    $$('button[value=""]', d).forEach(b => { b.type = 'button'; b.onclick = () => d.close(''); });
+    f.addEventListener('input', () => { touched = form.dirty = true; });
+    if (check) f.onsubmit = async e => { e.preventDefault(); const v = e.submitter?.value; if (v && await check(Object.fromEntries(new FormData(f)), d)) d.close(v); };
+    d.addEventListener('click', e => { if (e.target === d && !touched) d.close(''); });
+    let asking = false; d.addEventListener('cancel', async e => { if (e.target !== d || !touched) return; e.preventDefault(); if (asking) return; asking = true; if (await sureToLeave()) d.close(''); asking = false; });
+    const nav = () => d.close(''); addEventListener('leave', nav);
+    d.addEventListener('close', () => { removeEventListener('leave', nav); form.dirty = was; const data = Object.fromEntries(new FormData(f)); d.remove(); ok(d.returnValue ? { value: d.returnValue, data } : null); });
     d.returnValue = ''; d.showModal(); onopen?.(d);
   });
 }
 export const ask = (title, body, yes, { danger, input, required } = {}) => sheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p>
   ${input ? `<label class="fld"><span>${esc(input)}</span><input name="text" ${required ? 'required' : ''} autocomplete="off"></label>` : ''}
-  <div class="row"><button class="btn ghost" formnovalidate value="">${L('Annuleren', 'Cancel')}</button><button class="btn ${danger ? 'danger' : ''}" value="ok">${esc(yes)}</button></div>`)
+  <div class="row"><button class="btn ghost" value="">${L('Annuleren', 'Cancel')}</button><button class="btn ${danger ? 'danger' : ''}" value="ok">${esc(yes)}</button></div>`, null, required && (d => !!d.text.trim() || fillIn()))
   .then(r => r && r.value === 'ok' ? r.data : null);
+export const fillIn = () => { toast(L('Vul alle verplichte velden in.', 'Fill in all required fields.'), true); return false; };
+export const sureToLeave = () => ask(L('Niet bewaard', 'Not saved'), L('Als u nu weggaat, is deze invoer weg.', 'If you leave now, this entry is lost.'), L('Weggaan', 'Leave'), { danger: true });

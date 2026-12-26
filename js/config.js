@@ -7,6 +7,7 @@ export const COUNTRIES = 'AL AD AT BE BA BG BY CH CY CZ DE DK EE ES FI FR GB GR 
 export const countryName = c => { if (!c) return ''; try { return new Intl.DisplayNames([lang(), 'en'], { type: 'region' }).of(c); } catch { return c; } };
 
 // ---------- evidence codes ----------
+export const hasNo = p => /\{NO[234]?\}/.test(p);
 export const DEFAULT_PATTERN = '{CASE}-{NO3}';
 export const SCHEMES = {
   auto: { name: () => L('Automatisch: zaaknummer en volgnummer', 'Automatic: case number and sequence number') },
@@ -25,7 +26,7 @@ export function fillPattern(pattern, { ref, cat, no, by, at = new Date() }) {
 }
 export async function newCode(kase, cat, by) {
   if (scheme().manual) return '';
-  const pattern = org().scheme === 'custom' && /\{NO\d?\}/.test(org().pattern) ? org().pattern : DEFAULT_PATTERN;
+  const pattern = org().scheme === 'custom' && hasNo(org().pattern) ? org().pattern : DEFAULT_PATTERN;
   const used = new Set((await store.allCodes()).map(c => c.code.toLowerCase()));
   let no = (await store.getItems(kase.id)).filter(i => i.type === 'evidence').length + 1, code;
   do code = fillPattern(pattern, { ref: kase.ref, cat, no: no++, by }); while (used.has(code.toLowerCase()));

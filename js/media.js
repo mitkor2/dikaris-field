@@ -1,5 +1,5 @@
 // Voice notes and video. Like photos: the stored file is exactly what was recorded, with its fingerprint taken at once.
-import { $, L, lang, esc, icon, num, toast, settings, sheet } from './ui.js';
+import { $, L, lang, esc, icon, num, toast, settings, sheet, ask as confirm, form } from './ui.js';
 import { gps, compass } from './sensors.js';
 import { sha256, uid } from './store.js';
 
@@ -22,7 +22,7 @@ export async function recordVoice() {
   let ms = 0, t0 = Date.now(), wake = null; const took = () => ms + (rec.state === 'recording' ? Date.now() - t0 : 0);
   try { wake = await navigator.wakeLock?.request('screen'); } catch { /* battery saver */ }
   return new Promise(ok => {
-    const d = document.createElement('dialog'); d.className = 'sheet voice';
+    const d = document.createElement('dialog'); d.className = 'sheet voice'; d.setAttribute('aria-label', L('Spraaknotitie', 'Voice note')); const was = form.dirty; form.dirty = true;
     d.innerHTML = `<form method="dialog"><h2>${L('Spraaknotitie', 'Voice note')}</h2><p class="vt" role="timer"><i></i><b>0:00</b></p><div class="level"><span></span></div>
       <div class="row"><button type="button" class="btn ghost" data-v="x">${L('Annuleren', 'Cancel')}</button><button type="button" class="btn ghost" data-v="p">${L('Pauze', 'Pause')}</button><button type="button" class="btn" data-v="ok">${L('Klaar', 'Done')}</button></div></form>`;
     document.body.append(d); d.showModal();
@@ -30,18 +30,18 @@ export async function recordVoice() {
     const tick = setInterval(() => { $('.vt b', d).textContent = mmss(took() / 1000); if (an) { an.getFloatTimeDomainData(buf); $('.level span', d).style.width = Math.min(100, Math.sqrt(buf.reduce((s, v) => s + v * v, 0) / 512) * 400) + '%'; } }, 120);
     let ended = false;
     const end = keep => {
-      if (ended) return; ended = true; clearInterval(tick); removeEventListener('hashchange', cancel); const dur = took() / 1000;
+      if (ended) return; ended = true; clearInterval(tick); removeEventListener('leave', cancel); form.dirty = was; const dur = took() / 1000;
       const finish = async () => {
         stream.getTracks().forEach(t => t.stop()); ctx?.close(); wake?.release?.(); d.close(); d.remove();
-        if (!keep || !parts.length) return ok(null);
+        if (keep && !parts.length) toast(L('Er is niets opgenomen. Probeer het opnieuw.', 'Nothing was recorded. Try again.'), true); if (!keep || !parts.length) return ok(null);
         try { ok(await record(new Blob(parts, { type: (rec.mimeType || type || 'audio/mp4').split(';')[0] }), 'audio', 'mic', { dur: Math.round(dur * 10) / 10, ts: at, pos: pos ? { ...pos, src: 'gps' } : null })); } catch (e) { toast(e.message, true); ok(null); }
       };
       if (rec.state === 'inactive') finish(); else { rec.onstop = finish; rec.stop(); }
     };
-    const cancel = () => end(false); addEventListener('hashchange', cancel); d.oncancel = e => e.preventDefault(); // Back must not throw a recording away
+    const cancel = () => end(false); addEventListener('leave', cancel); d.oncancel = e => e.preventDefault(); d.onclose = () => end(true); // Back must not throw a recording away
     // A phone call or another app can take the microphone: keep what was recorded until then.
     stream.getAudioTracks()[0].onended = () => end(true);
-    $('[data-v=x]', d).onclick = cancel; $('[data-v=ok]', d).onclick = () => end(true);
+    $('[data-v=x]', d).onclick = async () => { if (took() < 2000 || await confirm(L('Opname weglaten?', 'Leave this recording out?'), L('De opname is nog niet bewaard en gaat verloren.', 'The recording has not been saved yet and will be lost.'), L('Weglaten', 'Leave out'), { danger: true })) cancel(); }; $('[data-v=ok]', d).onclick = () => end(true);
     $('[data-v=p]', d).onclick = e => { if (rec.state === 'recording') { ms = took(); rec.pause(); e.target.textContent = L('Verder', 'Resume'); } else { rec.resume(); t0 = Date.now(); e.target.textContent = L('Pauze', 'Pause'); } d.classList.toggle('paused', rec.state === 'paused'); };
     t0 = Date.now(); rec.start(1000);
   });
@@ -56,10 +56,11 @@ export async function addVideo() {
   const f = await pickFile(r.value === 'rec'); if (!f) return null;
   if (!/^video\//.test(f.type)) return toast(L('Dit bestand is geen video.', 'This file is not a video.'), true), null;
   if (f.size > MAXVIDEO) return toast(L('Deze video is groter dan 500 MB. Neem kortere delen op.', 'This video is larger than 500 MB. Record shorter parts.'), true), null;
-  toast(L('Video verwerken…', 'Processing video…'));
-  return record(new Blob([f], { type: f.type }), 'video', r.value === 'rec' ? 'camera' : 'upload', { ...await videoInfo(f), ...(r.value === 'rec' ? { heading: compass.heading } : { fileDate: new Date(f.lastModified).toISOString() }) });
+  toast(L('Video verwerken…', 'Processing video…')); const info = await videoInfo(f);
+  if (!info.dur && !info.w && !await confirm(L('Video toch bewaren?', 'Keep this video anyway?'), L('Dit toestel kan het bestand niet afspelen. Misschien is het beschadigd of geen video.', 'This device cannot play the file. It may be damaged or not a video.'), L('Toch bewaren', 'Save anyway'))) return null;
+  return record(new Blob([f], { type: f.type }), 'video', r.value === 'rec' ? 'camera' : 'upload', { ...info, ...(r.value === 'rec' ? { heading: compass.heading } : { fileDate: new Date(f.lastModified).toISOString() }) });
 }
-export const player = (m, url) => m.kind === 'audio' ? `<audio controls preload="metadata" src="${esc(url)}"></audio>` : `<video controls playsinline preload="metadata" src="${esc(url)}"></video>`;
+export const player = (m, url) => m.kind === 'audio' ? `<audio controls aria-label="${L('Spraaknotitie', 'Voice note')}" preload="metadata" src="${esc(url)}"></audio>` : `<video controls aria-label="${L('Video', 'Video')}" playsinline preload="metadata" src="${esc(url)}"></video>`;
 
 // ---------- speech to text, on the device ----------
 const WHISPER = { nb: 'no', ga: null };

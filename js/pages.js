@@ -1,10 +1,10 @@
 // Pages around the cases: protocol library, organisation settings, writing the report, and the passcode lock.
 import { $, $$, L, lang, LANGS, esc, icon, num, when, settings, sheet, ask, toast, uidShort } from './ui.js';
 import * as store from './store.js';
-import { org, SCHEMES, DEFAULT_PATTERN, fillPattern, COUNTRIES, countryName } from './config.js';
+import { org, SCHEMES, DEFAULT_PATTERN, hasNo, fillPattern, COUNTRIES, countryName } from './config.js';
 import { CATS, catName } from './labels.js';
 import { FIGS } from './protocols.js';
-import { allProtocols, protocolBody, openProtocol, saveProtocol, checkProtocol, tx, taskName, statusName } from './protocol.js';
+import { allProtocols, protocolBody, openProtocol, saveProtocol, checkProtocol, checkFree, tx, taskName, statusName } from './protocol.js';
 import { REPORT_PARTS, fileName } from './export.js';
 import { BUILTIN, builtinDocx, listTemplates, makeReport, choices, guess } from './templates.js';
 import { inspect } from './docx.js';
@@ -36,7 +36,7 @@ export async function libraryPage(ctx, id) {
     <div class="row wrapr"><a class="btn" href="#/library/new">${L('Nieuw protocol', 'New protocol')}</a><button class="btn ghost" id="im">${L('Protocol importeren', 'Import protocol')}</button></div><p class="hint">${L('Alle protocollen werken zonder internet.', 'All protocols work without a connection.')}</p></main>` + ctx.homeNav('');
   ctx.wireCase(null, false);
   $('#q').oninput = e => { const q = e.target.value.trim().toLowerCase(); $$('.items li').forEach(l => l.hidden = !l.textContent.toLowerCase().includes(q)); };
-  $('#im').onclick = ctx.guard(async () => { const f = await pick('.json,application/json'); if (!f) return; let d; try { d = JSON.parse(await f.text()); } catch { throw new Error(L('Dit is geen geldig protocol.', 'This is not a valid protocol.')); } const l = (Array.isArray(d) ? d : d.protocols || [d]).map(checkProtocol); for (const x of l) await saveProtocol(x); toast(L('Protocollen toegevoegd: {n}', 'Protocols added: {n}', { n: l.length })); ctx.route(); });
+  $('#im').onclick = ctx.guard(async () => { const f = await pick('.json,application/json'); if (!f) return; let d; try { d = JSON.parse(await f.text()); } catch { throw new Error(L('Dit is geen geldig protocol.', 'This is not a valid protocol.')); } const l = (Array.isArray(d) ? d : d.protocols || [d]).map(checkProtocol); const old = l.filter(x => own.some(o => o.id === x.id)); if (old.length && !await ask(L('Bestaande protocollen vervangen?', 'Replace existing protocols?'), old.map(x => x.id).join(', '), L('Vervangen', 'Replace'), { danger: true })) return; l.forEach(checkFree); for (const x of l) await saveProtocol(x); toast(L('Protocollen toegevoegd: {n}', 'Protocols added: {n}', { n: l.length })); ctx.route(); });
 }
 function protocolForm(ctx, p) {
   const o = org(), v = p || { id: uidShort('P'), version: '1', status: 'draft', cats: [], task: 'both', country: o.country, org: o.name, equipment: [], safety: [], steps: [] };
@@ -85,11 +85,11 @@ export async function orgPage(ctx, id) {
     <button class="btn wide" id="up">${L('Eigen Word-model toevoegen', 'Add your own Word template')}</button><p class="hint">${L('Kies een .docx-bestand van uw organisatie. Daarna koppelt u de koppen, cellen en tabellen aan gegevens uit de app. De opmaak blijft zoals die is.', 'Choose a .docx file from your organisation. Then link its headings, cells and tables to data in the app. The layout stays as it is.')}</p>
     <p class="kicker">${L('Delen met collega’s', 'Share with colleagues')}</p><p class="hint">${L('Eén bestand met land, nummering, eigen protocollen en verslagmodellen. Er zitten geen zaken in.', 'One file with country, numbering, own protocols and report templates. It holds no cases.')}</p><div class="row wrapr"><button class="btn ghost" id="ox">${L('Instellingen exporteren', 'Export settings')}</button><button class="btn ghost" id="oi">${L('Instellingen importeren', 'Import settings')}</button></div></main>` + ctx.homeNav('settings');
   ctx.wireCase(null, false); ctx.watchDirty($('#f'));
-  const f = $('#f'), upd = () => { const s = f.scheme.value; $('#pat').hidden = s !== 'custom'; $('#sinh').hidden = s !== 'sin'; const p = f.pattern.value; $('#ex').textContent = /\{NO\d?\}/.test(p) ? L('Voorbeeld:', 'Example:') + ' ' + fillPattern(p, { ref: 'DF-20260115-0930', cat: 'tyre', no: 7, by: ctx.me() || 'A B' }) : L('Het patroon moet {NO}, {NO2}, {NO3} of {NO4} bevatten.', 'The pattern must contain {NO}, {NO2}, {NO3} or {NO4}.', { NO: '{NO}', NO2: '{NO2}', NO3: '{NO3}', NO4: '{NO4}' }); };
+  const f = $('#f'), upd = () => { const s = f.scheme.value; $('#pat').hidden = s !== 'custom'; $('#sinh').hidden = s !== 'sin'; const p = f.pattern.value; $('#ex').textContent = hasNo(p) ? L('Voorbeeld:', 'Example:') + ' ' + fillPattern(p, { ref: 'DF-20260115-0930', cat: 'tyre', no: 7, by: ctx.me() || 'A B' }) : L('Het patroon moet {NO}, {NO2}, {NO3} of {NO4} bevatten.', 'The pattern must contain {NO}, {NO2}, {NO3} or {NO4}.', { NO: '{NO}', NO2: '{NO2}', NO3: '{NO3}', NO4: '{NO4}' }); };
   f.oninput = upd; upd();
   // Choosing the Netherlands suggests its own numbering; it can be changed back.
   f.country.onchange = () => { if (f.country.value === 'NL' && f.scheme.value === 'auto') { f.scheme.value = 'sin'; upd(); } };
-  f.onsubmit = ctx.submitter(async () => { const d = Object.fromEntries(new FormData(f)); if (d.scheme === 'custom' && !/\{NO\d?\}/.test(d.pattern)) return toast($('#ex').textContent, true); settings.org = { name: d.name.trim(), country: d.country, scheme: d.scheme, pattern: d.pattern.trim() }; ctx.clean(); toast(L('Bewaard', 'Saved')); ctx.route(); });
+  f.onsubmit = ctx.submitter(async () => { const d = Object.fromEntries(new FormData(f)); if (d.scheme === 'custom' && !hasNo(d.pattern)) return toast($('#ex').textContent, true); settings.org = { name: d.name.trim(), country: d.country, scheme: d.scheme, pattern: d.pattern.trim() }; ctx.clean(); toast(L('Bewaard', 'Saved')); ctx.route(); });
   $$('[data-n]').forEach(b => b.onclick = ctx.guard(async () => {
     const t = tpl[b.dataset.n], r = await sheet(`<h2>${esc(t.name)}</h2><div class="opts">${t.own ? `<button value="map">${icon('edit')}<span>${L('Gegevens koppelen', 'Link data')}</span></button>` : ''}<button value="dl">${icon('save')}<span>${L('Word-bestand downloaden', 'Download Word file')}<small>${L('Met de velden, om in Word aan te passen en weer toe te voegen.', 'With its fields, to adapt in Word and add again.')}</small></span></button>${t.own ? `<button value="rm" class="danger-t">${icon('trash')}<span>${L('Verwijderen', 'Delete')}</span></button>` : ''}</div>`);
     if (r?.value === 'map') ctx.go('#/org/t:' + encodeURIComponent(t.id));
@@ -111,8 +111,9 @@ export async function orgPage(ctx, id) {
   $('#oi').onclick = ctx.guard(async () => {
     const file = await pick('.json,application/json'); if (!file) return; const bad = () => new Error(L('Dit is geen instellingenbestand van Dikaris Field.', 'This is not a Dikaris Field settings file.'));
     let d; try { d = JSON.parse(await file.text()); } catch { throw bad(); } if (d?.format !== 'dikaris-org/1') throw bad();
-    const n = { name: String(d.org?.name || '').slice(0, 120), country: COUNTRIES.includes(d.org?.country) ? d.org.country : '', scheme: d.org?.scheme in SCHEMES ? d.org.scheme : 'auto', pattern: String(d.org?.pattern || '').slice(0, 80) }, ps = (d.protocols || []).map(checkProtocol), ts = [];
+    const n = { name: String(d.org?.name || '').slice(0, 120), country: COUNTRIES.includes(d.org?.country) ? d.org.country : '', scheme: Object.hasOwn(SCHEMES, String(d.org?.scheme)) ? d.org.scheme : 'auto', pattern: String(d.org?.pattern || '').slice(0, 80) }, ps = (d.protocols || []).map(checkProtocol), ts = [];
     for (const t of d.templates || []) { const data = Uint8Array.from(atob(t.data), c => c.charCodeAt(0)).buffer, info = await inspect(new Blob([data])).catch(() => { throw bad(); }); ts.push({ kind: 'template', id: /^[\w-]{1,64}$/.test(t.id) ? t.id : uidShort('T'), name: String(t.name || '').slice(0, 120), org: String(t.org || '').slice(0, 120), country: COUNTRIES.includes(t.country) ? t.country : '', data, map: info.places.map((_, i) => /^\{@?[\w.]+\}$/.test(t.map?.[i] || '') ? t.map[i] : '') }); }
+    ps.forEach(checkFree);
     if (!await ask(L('Instellingen overnemen?', 'Use these settings?'), L('Organisatie: {o}. Protocollen: {p}. Modellen: {t}. Eigen protocollen en modellen met hetzelfde nummer worden vervangen.', 'Organisation: {o}. Protocols: {p}. Templates: {t}. Own protocols and templates with the same number are replaced.', { o: n.name || '–', p: ps.length, t: ts.length }), L('Overnemen', 'Use'))) return;
     for (const p of ps) await saveProtocol(p); for (const t of ts) await store.putLibrary(t); settings.org = n; ctx.clean(); toast(L('Bewaard', 'Saved')); ctx.route();
   });
@@ -120,10 +121,10 @@ export async function orgPage(ctx, id) {
 async function mapPage(ctx, id) {
   const my = ctx.seq(), t = (await store.listLibrary('template')).find(x => x.id === id); if (!t) return ctx.go('#/org');
   const info = await inspect(new Blob([t.data])); if (my !== ctx.seq()) return;
-  const kinds = { head: L('Onder deze kop', 'Below this heading'), cell: L('In de cel naast dit label', 'In the cell next to this label'), col: L('In deze kolom, een rij per spoor', 'In this column, one row per evidence item') };
+  const kinds = { head: L('Onder deze kop', 'Below this heading'), line: L('Op deze regel, in plaats van de puntjes', 'On this line, instead of the dots'), cell: L('In de cel naast dit label', 'In the cell next to this label'), col: L('In deze kolom, een rij per spoor', 'In this column, one row per evidence item') };
   ctx.app.innerHTML = ctx.header({ back: '#/org', over: L('Verslagmodellen', 'Report templates'), title: L('Gegevens koppelen', 'Link data') }) + `<main class="wrap"><form id="f">${fld('name', L('Naam', 'Name'), t.name, 'required maxlength="120"')}${countrySelect(t.country)}
     ${info.marks.length ? `<p class="hint">${L('Dit model bevat al velden van Dikaris Field: {n}', 'This template already contains Dikaris Field fields: {n}', { n: info.marks.length })}</p>` : ''}
-    ${info.places.length ? `<p class="hint">${L('De app heeft deze plaatsen gevonden en een voorstel gedaan. Controleer wat waar komt; laat leeg wat u zelf invult.', 'The app found these places and made a suggestion. Check what goes where; leave empty what you fill in yourself.')}</p>` : info.marks.length ? '' : `<p class="warn">${L('Geen koppen of lege cellen gevonden. Zet in Word velden zoals {a} of {b} op de juiste plek en voeg het bestand opnieuw toe.', 'No headings or empty cells found. In Word, put fields such as {a} or {b} in the right place and add the file again.', { a: '{case.ref}', b: '{@evidence_sheets}' })}</p>`}
+    ${info.places.length ? `<p class="hint">${L('De app heeft deze plaatsen gevonden en een voorstel gedaan. Controleer wat waar komt; laat leeg wat u zelf invult.', 'The app found these places and made a suggestion. Check what goes where; leave empty what you fill in yourself.')} ${L('Mist u een plek? Typ daar in Word een veld uit de lijst onderaan en voeg het bestand opnieuw toe.', 'Is a place missing? Type a field from the list below there in Word and add the file again.')}</p>` : info.marks.length ? '' : `<p class="warn">${L('Geen koppen of lege cellen gevonden. Zet in Word velden zoals {a} of {b} op de juiste plek en voeg het bestand opnieuw toe.', 'No headings or empty cells found. In Word, put fields such as {a} or {b} in the right place and add the file again.', { a: '{case.ref}', b: '{@evidence_sheets}' })}</p>`}
     ${info.places.map((p, n) => `<label class="fld"><span>${esc(p.label)}</span><small class="hint">${kinds[p.kind]}</small><select name="m${n}"><option value="">${L('Leeg laten', 'Leave empty')}</option>${Object.entries(choices(p.kind)).map(([k, l]) => `<option value="${k}" ${k === t.map?.[n] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`).join('')}
     <button class="btn wide">${L('Bewaren', 'Save')}</button></form><details><summary>${L('Alle velden voor in Word', 'All fields to use in Word')}</summary><dl class="codes">${Object.entries({ ...choices('head') }).map(([k, l]) => `<dt>${esc(l)}</dt><dd class="mono">${esc(k)}</dd>`).join('')}</dl><p class="hint">${L('Per spoor, tussen {a} en {b}:', 'Per evidence item, between {a} and {b}:', { a: '{#evidence}', b: '{/evidence}' })}</p><dl class="codes">${Object.entries(choices('col')).map(([k, l]) => `<dt>${esc(l)}</dt><dd class="mono">${esc(k)}</dd>`).join('')}</dl></details></main>` + ctx.homeNav('settings');
   ctx.wireCase(null, false); ctx.watchDirty($('#f'));
@@ -140,7 +141,7 @@ async function preview(ctx, blob, title) {
   await window.docx.renderAsync(blob, f.contentDocument.body, f.contentDocument.head, { useBase64URL: true, ignoreLastRenderedPageBreak: true, breakPages: true });
   // Whole page width on a phone; printing keeps the real size.
   const page = f.contentDocument.querySelector('section.docx'), k = page ? Math.min(1, f.clientWidth / (page.offsetWidth + 24)) : 1; if (k < 1) { const st = f.contentDocument.createElement('style'); st.textContent = `@media screen{.docx-wrapper{zoom:${k}}}`; f.contentDocument.head.append(st); }
-  const end = () => { removeEventListener('hashchange', end); d.close(); d.remove(); }; addEventListener('hashchange', end); d.oncancel = e => { e.preventDefault(); end(); }; $('[data-c]', d).onclick = end; $('[data-p]', d).onclick = () => f.contentWindow.print();
+  const end = () => { removeEventListener('leave', end); d.close(); d.remove(); }; addEventListener('leave', end); d.addEventListener('close', end); d.oncancel = e => { e.preventDefault(); end(); }; $('[data-c]', d).onclick = end; $('[data-p]', d).onclick = () => f.contentWindow.print();
 }
 export async function reportPage(k, ctx) {
   const my = ctx.seq(), tpl = await listTemplates(), items = await store.getItems(k.id); if (my !== ctx.seq()) return;
@@ -157,7 +158,7 @@ export async function reportPage(k, ctx) {
     if (!k.closed && Object.keys(before).length) await store.save({ kase: Object.assign(k, { report: rep }), action: 'report edited', by: ctx.me(), detail: { before } }); ctx.clean();
   };
   f.onsubmit = ctx.submitter(async e => {
-    const v = e.submitter?.value; await keep(); if (v === 'save') return toast(L('Bewaard', 'Saved')); const b = [...f.querySelectorAll('button')]; b.forEach(x => x.disabled = true); toast(L('Verslag maken…', 'Creating report…'));
+    const v = e.submitter?.value; if (!await ctx.haveName()) return; await keep(); if (v === 'save') return toast(L('Bewaard', 'Saved')); const b = [...f.querySelectorAll('button')]; b.forEach(x => x.disabled = true); toast(L('Verslag maken…', 'Creating report…'));
     try {
       const r = await makeReport(k, await store.getItems(k.id), f.tpl.value); if (my !== ctx.seq()) return; if (r.unknown.length) toast(L('Onbekende velden in het model: {f}', 'Unknown fields in the template: {f}', { f: r.unknown.join(', ') }), true);
       if (v === 'view') return await preview(ctx, r.blob, k.ref);
@@ -165,7 +166,7 @@ export async function reportPage(k, ctx) {
       await ctx.deliver(k, new File([r.blob], r.name, { type: docxType }));
     } finally { b.forEach(x => x.disabled = false); }
   });
-  $('#fin').onclick = ctx.guard(async () => { await keep(); const file = await pick(DOCX); if (!file) return; await inspect(file).catch(() => { throw new Error(L('Dit is geen leesbaar Word-bestand (.docx).', 'This is not a readable Word file (.docx).')); }); await preview(ctx, file, file.name.replace(/\.docx$/i, '')); await store.save({ kase: k, action: 'exported', by: ctx.me(), detail: { format: 'docx-final', file: file.name, sha256: await store.sha256(file) } }); });
+  $('#fin').onclick = ctx.guard(async () => { if (!await ctx.haveName()) return; await keep(); const file = await pick(DOCX); if (!file) return; await inspect(file).catch(() => { throw new Error(L('Dit is geen leesbaar Word-bestand (.docx).', 'This is not a readable Word file (.docx).')); }); await preview(ctx, file, file.name.replace(/\.docx$/i, '')); await store.save({ kase: k, action: 'exported', by: ctx.me(), detail: { format: 'docx-final', file: file.name, sha256: await store.sha256(file) } }); });
 }
 
 // ---------- speech recognition and passcode, on the settings page ----------
@@ -176,16 +177,18 @@ export async function deviceSettings(el, ctx) {
   if ($('#sd')) $('#sd').onclick = ctx.guard(async () => { const b = $('#sd'), p = $('#sp'); b.disabled = true; p.hidden = false; try { await loadStt(v => p.value = v); toast(L('Spraakherkenning is klaar', 'Speech recognition is ready')); if (el.isConnected) await deviceSettings(el, ctx); } catch (e) { console.warn(e); toast(L('Downloaden is niet gelukt. Controleer de verbinding.', 'Download failed. Check your connection.'), true); } finally { b.disabled = false; p.hidden = true; } });
   if ($('#sx')) $('#sx').onclick = ctx.guard(async () => { await removeStt(); await deviceSettings(el, ctx); });
   if ($('#ln')) $('#ln').onclick = () => location.reload();
-  const F = (n, l) => `<label class="fld"><span>${l}</span><input type="password" name="${n}" required minlength="6" autocomplete="${n === 'old' ? 'current' : 'new'}-password"></label>`, btns = y => `<div class="row"><button class="btn ghost" formnovalidate value="">${L('Annuleren', 'Cancel')}</button><button class="btn" value="ok">${y}</button></div>`;
+  const F = (n, l) => `<label class="fld"><span>${l}</span><input type="password" name="${n}" required minlength="6" autocomplete="${n === 'old' ? 'current' : 'new'}-password"></label>`, btns = y => `<div class="row"><button class="btn ghost" value="">${L('Annuleren', 'Cancel')}</button><button class="btn" value="ok">${y}</button></div>`;
   $('#pc').onclick = ctx.guard(async () => {
     const step = n => n % 5 || toast(L('Bezig… {n}', 'Working… {n}', { n: num(n) }));
+    if (ctx.tracking()) return toast(L('Stop eerst de lopende route.', 'Stop the running track first.'), true);
     if (s.on) { const r = await sheet(`<h2>${L('Toegangscode uitzetten', 'Turn off passcode')}</h2>${F('old', L('Toegangscode', 'Passcode'))}${btns(L('Uitzetten', 'Turn off'))}`); if (!r) return; if (!await store.unlock(r.data.old)) return toast(L('Code klopt niet.', 'Wrong code.'), true); await store.disableLock(step); }
-    else { const r = await sheet(`<h2>${L('Toegangscode instellen', 'Set a passcode')}</h2><p>${L('Minstens 6 tekens. Een vergeten code kan niet worden hersteld.', 'At least 6 characters. A forgotten code cannot be recovered.')}</p>${F('a', L('Toegangscode', 'Passcode'))}${F('b', L('Nogmaals', 'Again'))}${btns(L('Instellen', 'Set'))}`); if (!r) return; if (r.data.a.length < 6) return toast(L('Minstens 6 tekens.', 'At least 6 characters.'), true); if (r.data.a !== r.data.b) return toast(L('De codes zijn niet gelijk.', 'The codes are not the same.'), true); await store.enableLock(r.data.a, step); }
+    else { const r = await sheet(`<h2>${L('Toegangscode instellen', 'Set a passcode')}</h2><p>${L('Minstens 6 tekens. Een vergeten code kan niet worden hersteld.', 'At least 6 characters. A forgotten code cannot be recovered.')}</p>${F('a', L('Toegangscode', 'Passcode'))}${F('b', L('Nogmaals', 'Again'))}${btns(L('Instellen', 'Set'))}`, null, d => { const bad = d.a.length < 6 ? L('Minstens 6 tekens.', 'At least 6 characters.') : d.a !== d.b ? L('De codes zijn niet gelijk.', 'The codes are not the same.') : ''; if (bad) toast(bad, true); return !bad; }); if (!r) return; await store.enableLock(r.data.a, step); }
     toast(L('Bewaard', 'Saved')); await deviceSettings(el, ctx);
   });
 }
 let shut = false; export const locked = () => shut;
 export async function lockScreen(ctx) {
+  store.onLockChange(() => location.reload());
   // Left alone for five minutes: ask for the code again, unless something is being recorded or typed.
   let away = 0; document.addEventListener('visibilitychange', async () => { if (document.hidden) { away = Date.now(); return; } if (away && Date.now() - away > 3e5 && !ctx.busy() && (await store.lockState()).open) location.reload(); });
   const s = await store.lockState(); if (!s.on || s.open) return; shut = true;

@@ -33,30 +33,35 @@ export function protocolBody(p, use) {
 // Full-screen reader. With `use`, steps can be ticked; the time of each tick is kept.
 export function openProtocol(p, use) {
   return new Promise(ok => {
-    const d = document.createElement('dialog'); d.className = 'full proto';
+    const d = document.createElement('dialog'); d.className = 'full proto'; d.setAttribute('aria-label', tx(p.name));
     d.innerHTML = `<div class="repbar"><b>${esc(tx(p.name))}</b><button class="btn gold" data-c>${L('Klaar', 'Done')}</button></div><div class="wrap">${protocolBody(p, use)}</div>`;
     document.body.append(d); d.showModal(); $('.wrap', d).scrollTop = 0;
-    const end = () => { removeEventListener('hashchange', end); d.close(); d.remove(); ok(use); }; addEventListener('hashchange', end);
+    const end = () => { removeEventListener('leave', end); d.close(); d.remove(); ok(use); }; addEventListener('leave', end); d.addEventListener('close', end);
     d.oncancel = e => { e.preventDefault(); end(); }; $('[data-c]', d).onclick = end;
     $$('[data-s]', d).forEach(b => b.onchange = () => { use.steps[b.dataset.s].done = b.checked ? new Date().toISOString() : null; });
   });
 }
 // Block in the evidence form: which protocol, open it, and was it followed. `state.use` holds the answer.
+// Answers are remembered per category and per protocol, so switching back and forth loses nothing.
 export async function protocolBlock(el, state, cat, onchange = () => {}) {
-  const list = cat === '*' ? await generalProtocols() : cat ? await matching(cat) : [], cur = state.use;
-  if (cat && !(cur && list.some(p => p.id === cur.id && p.version === cur.version)) && !cur?.keep) state.use = list[0] ? useProtocol(list[0]) : null;
+  const list = cat === '*' ? await generalProtocols() : cat ? await matching(cat) : [], key = u => u.id + '@' + u.version; state.memo ??= {}; state.last ??= {};
+  if (state.use) { state.memo[key(state.use)] = state.use; if (state.cat) state.last[state.cat] = state.use; }
+  if (cat && !state.use?.keep) state.use = state.last[cat] || (list[0] ? state.memo[key(list[0])] ||= useProtocol(list[0]) : null);
+  state.cat = cat;
+  // A record can hold a protocol that is no longer in the library in that version, or that belongs to another category: offer its own copy too.
+  const held = state.use && !list.some(p => key(p) === key(state.use)); if (held) list.unshift({ ...state.use, steps: state.use.steps.map(x => x.t), held: true });
   const draw = () => {
-    const u = state.use, p = u && list.find(x => x.id === u.id && x.version === u.version);
+    const u = state.use, p = u && list.find(x => key(x) === key(u));
     if (!cat) { el.innerHTML = `<p class="hint">${L('Kies een categorie om het protocol te zien.', 'Choose a category to see the protocol.')}</p>`; return; }
     if (!u) { el.innerHTML = `<p class="hint">${L('Voor deze categorie is er geen protocol.', 'There is no protocol for this category.')}</p>`; return; }
     const n = u.steps.filter(s => s.done).length;
     el.innerHTML = `<section class="pbox"><small>${L('Protocol', 'Protocol')}</small>${list.length > 1 ? `<select aria-label="${L('Protocol', 'Protocol')}">${list.map((x, i) => `<option value="${i}" ${x === p ? 'selected' : ''}>${esc(protoLabel(x))}</option>`).join('')}</select>` : `<b>${esc(u.name)}</b><small>${esc(u.id)} · v${esc(u.version)}</small>`}
-      ${p ? `<button type="button" class="btn ghost wide" data-o>${icon('list')}${cat === '*' ? L('Protocol openen', 'Open protocol') : L('Protocol bekijken', 'View collection protocol')}</button>` : ''}<small>${L('Afgevinkte stappen: {n} van {t}', 'Steps completed: {n} of {t}', { n, t: u.steps.length })}</small>
+      ${p?.held && cat !== '*' ? `<p class="warn">${L('Dit protocol is destijds bij deze vastlegging gekozen. Het hoort nu bij een andere categorie of er is een nieuwere versie.', 'This protocol was chosen for this record earlier. It now belongs to another category or there is a newer version.')}</p>` : ''}${p ? `<button type="button" class="btn ghost wide" data-o>${icon('list')}${cat === '*' ? L('Protocol openen', 'Open protocol') : L('Protocol bekijken', 'View collection protocol')}</button>` : ''}<small>${L('Afgevinkte stappen: {n} van {t}', 'Steps completed: {n} of {t}', { n, t: u.steps.length })}</small>
       <fieldset class="chips"><legend>${L('Is het protocol gevolgd?', 'Was the recommended protocol followed?')}</legend>${Object.keys(FOLLOWED).map(f => `<label><input type="radio" name="followed" value="${f}" ${u.followed === f ? 'checked' : ''}><span>${followedName(f)}</span></label>`).join('')}</fieldset>
       ${u.followed && u.followed !== 'yes' ? `<label class="fld"><span>${L('Waarom is ervan afgeweken?', 'Why was it not (fully) followed?')}</span><textarea data-f="deviation" rows="3">${esc(u.deviation)}</textarea></label><label class="fld"><span>${L('Wat is er in plaats daarvan gedaan?', 'What was done instead?')}</span><textarea data-f="alternative" rows="3">${esc(u.alternative)}</textarea></label>` : ''}</section>`;
-    const sel = $('select', el); if (sel) sel.onchange = () => { state.use = useProtocol(list[+sel.value]); onchange(); draw(); };
+    const sel = $('select', el); if (sel) sel.onchange = () => { const p2 = list[+sel.value], keep = state.use.keep; state.use = state.memo[key(p2)] ||= useProtocol(p2); if (keep) state.use.keep = true; onchange(); draw(); $('select', el)?.focus(); };
     if ($('[data-o]', el)) $('[data-o]', el).onclick = async () => { await openProtocol(p, u); onchange(); draw(); };
-    $$('[name=followed]', el).forEach(r => r.onchange = () => { u.followed = r.value; onchange(); draw(); });
+    $$('[name=followed]', el).forEach(r => r.onchange = () => { u.followed = r.value; onchange(); draw(); $('[name=followed]:checked', el)?.focus(); });
     $$('[data-f]', el).forEach(t => t.oninput = () => { u[t.dataset.f] = t.value; onchange(); });
   };
   draw();
@@ -66,11 +71,13 @@ export const finishUse = (u, by) => { if (!u) return undefined; const { keep, ..
 // ---------- own protocols ----------
 // From a file made by the organisation: checked field by field, because it ends up on screen and in reports.
 export function checkProtocol(x) {
-  const s = (v, n = 2000) => typeof v === 'string' ? v.slice(0, n) : v && typeof v === 'object' ? { en: s(v.en || '', n), nl: s(v.nl || '', n) } : '', arr = v => Array.isArray(v) ? v.slice(0, 100) : [];
+  const s = (v, n = 50000) => typeof v === 'string' ? v.slice(0, n) : v && typeof v === 'object' ? { en: s(v.en || '', n), nl: s(v.nl || '', n) } : '', arr = v => Array.isArray(v) ? v.slice(0, 100) : [];
   if (!x || !tx(x.name) || !arr(x.steps).length) throw new Error(L('Dit is geen geldig protocol.', 'This is not a valid protocol.'));
-  return { kind: 'protocol', own: true, id: s(String(x.id || ''), 60) || uidShort('P'), version: s(String(x.version || '1'), 20), date: s(x.date, 20), status: x.status === 'draft' ? 'draft' : 'approved', cats: arr(x.cats).filter(c => c in CATS), task: ['document', 'collect', 'both'].includes(x.task) ? x.task : 'both', country: COUNTRIES.includes(x.country) ? x.country : '', org: s(x.org, 120), name: s(x.name, 200), purpose: s(x.purpose), equipment: arr(x.equipment).map(v => s(v, 300)), safety: arr(x.safety).map(v => s(v, 600)), steps: arr(x.steps).map(v => ({ ...(typeof v === 'string' ? { en: s(v), nl: s(v) } : { en: s(v.en || ''), nl: s(v.nl || '') }), ...(v.fig in FIGS ? { fig: v.fig } : {}), ...(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v.img || '') ? { img: v.img } : {}) })), legal: s(x.legal) };
+  return { kind: 'protocol', own: true, id: s(String(x.id || ''), 60) || uidShort('P'), version: s(String(x.version || '1'), 20), date: s(x.date, 20), status: x.status === 'draft' ? 'draft' : 'approved', cats: arr(x.cats).filter(c => Object.hasOwn(CATS, c)), task: ['document', 'collect', 'both'].includes(x.task) ? x.task : 'both', country: COUNTRIES.includes(x.country) ? x.country : '', org: s(x.org, 120), name: s(x.name, 200), purpose: s(x.purpose), equipment: arr(x.equipment).map(v => s(v)), safety: arr(x.safety).map(v => s(v)), steps: arr(x.steps).map(v => ({ ...(typeof v === 'string' ? { en: s(v), nl: s(v) } : { en: s(v.en || ''), nl: s(v.nl || '') }), ...(typeof v.fig === 'string' && Object.hasOwn(FIGS, v.fig) ? { fig: v.fig } : {}), ...(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v.img || '') ? { img: v.img } : {}) })), legal: s(x.legal) };
 }
-export async function saveProtocol(p) {
+export const checkFree = p => {
   if (PROTOCOLS.some(b => b.id === p.id)) throw new Error(L('Dit protocolnummer is van een ingebouwd protocol. Kies een ander nummer.', 'This protocol number belongs to a built-in protocol. Choose another number.'));
-  await store.putLibrary({ ...checkProtocol(p), pid: p.id });
+};
+export async function saveProtocol(p) {
+  checkFree(p); await store.putLibrary({ ...checkProtocol(p), pid: p.id });
 }

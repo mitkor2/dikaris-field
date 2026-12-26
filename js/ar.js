@@ -3,7 +3,7 @@
 import { $, L, dist } from './ui.js';
 
 export const MEASURES = { length: () => L('Lengte', 'Length'), width: () => L('Breedte', 'Width'), height: () => L('Hoogte', 'Height'), depth: () => L('Diepte', 'Depth'), other: () => L('Anders', 'Other') };
-export const measureName = l => (MEASURES[l] || MEASURES.other)();
+export const measureName = l => (Object.hasOwn(MEASURES, l) ? MEASURES[l] : MEASURES.other)();
 export const arSupported = async () => { try { return !!await navigator.xr?.isSessionSupported('immersive-ar'); } catch { return false; } };
 const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -16,8 +16,8 @@ export async function measureAR() {
   try { session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'dom-overlay'], domOverlay: { root } }); } catch (e) { root.remove(); throw e; }
   const done = [], order = Object.keys(MEASURES); let first = null, hit = null, ended = null;
   const result = new Promise(ok => { ended = ok; });
-  session.addEventListener('end', () => { removeEventListener('hashchange', stop); root.remove(); ended(done); });
-  const stop = () => session.end().catch(() => {}); addEventListener('hashchange', stop);
+  session.addEventListener('end', () => { removeEventListener('leave', stop); root.remove(); ended(done); });
+  const stop = () => session.end().catch(() => {}); addEventListener('leave', stop);
   try {
     const gl = document.createElement('canvas').getContext('webgl', { xrCompatible: true, alpha: true }); await gl.makeXRCompatible?.();
     session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });

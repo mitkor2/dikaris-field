@@ -6,7 +6,7 @@ import { mmss } from './media.js';
 import { makeZip, readZip } from './zip.js';
 import { sitePlan } from './plan.js';
 import * as store from './store.js';
-import { TYPES, typeName, catName, actionName, describeProblems } from './labels.js';
+import { TYPES, CATS, typeName, catName, actionName, describeProblems } from './labels.js';
 
 export const LOGO = async light => { const t = await (await fetch('assets/logo.svg')).text(); return light ? t.replaceAll('#EDEDE8', '#0D1D2C') : t; };
 const pad = n => String(n).padStart(3, '0');
@@ -72,7 +72,7 @@ export function facts(i, items = []) {
   if (i.method) r.push([L('Wijze van veiligstellen en verpakken', 'Collection and packaging'), i.method]);
   if (i.protocol) r.push(...protocolFacts(i.protocol));
   for (const c of i.custody || []) r.push([L('Overdracht', 'Handover'), custodyText(c)]);
-  (i.media || []).forEach((m, k) => r.push([mediaLabel(i, k, m), `${mediaName(i, k, m)} · ${when(m.ts)}${m.src === 'upload' ? ` · ${L('bestaand bestand', 'existing file')}` : ''}${m.pos ? ` · ${coord(m.pos)} ±${num(m.pos.acc)} m` : ''}`], ...(m.transcript?.reviewed ? [[L('Transcriptie', 'Transcript'), m.transcript.text]] : m.transcript ? [[L('Transcriptie', 'Transcript'), L('nog niet gecontroleerd', 'not reviewed yet')]] : [])));
+  (i.media || []).forEach((m, k) => r.push([mediaLabel(i, k, m), `${mediaName(i, k, m)} · ${when(m.ts)}${m.src === 'upload' ? ` · ${L('bestaand bestand', 'existing file')}${m.fileDate ? `, ${L('datum van het bestand', 'file date')} ${when(m.fileDate)}` : ''}` : ''}${m.pos ? ` · ${coord(m.pos)} ±${num(m.pos.acc)} m` : ''}`], ...(m.transcript?.reviewed ? [[L('Transcriptie', 'Transcript'), m.transcript.text]] : m.transcript ? [[L('Transcriptie', 'Transcript'), L('nog niet gecontroleerd', 'not reviewed yet')]] : [])));
   return r;
 }
 export function protocolFacts(u) {
@@ -130,7 +130,8 @@ export async function openZip(file) {
   if (d.format !== 'dikaris-field/1' || !d.case?.id || !Array.isArray(d.items) || !Array.isArray(d.log)) throw new Error(L('Onbekende exportversie.', 'Unknown export version.'));
   // An export may come from anyone: check the fields that end up in links, names and markup.
   const id = v => typeof v === 'string' && /^[\w-]{1,64}$/.test(v), pt = p => p == null || (Number.isFinite(p.lat) && Number.isFinite(p.lon) && (p.acc == null || Number.isFinite(p.acc))), hd = h => h == null || (Number.isFinite(h.true) && Number.isFinite(h.mag));
-  const good = id(d.case.id) && [d.case.title, d.case.ref, d.case.area, d.case.by, d.case.note].every(v => str(v)) && (!d.case.report || Object.values(d.case.report).every(v => str(v, 1e6))) && goodMore({ protocol: d.case.protocol }) && id(d.items[0]?.id ?? 'x') && d.items.every(i => id(i.id) && Number.isInteger(i.no) && TYPES[i.type] && pt(i.pos) && hd(i.heading) && pt(i.dist?.a) && pt(i.dist?.b) && (!i.dist || Number.isFinite(i.dist.m)) && (!i.pts || i.pts.length > 0 && i.pts.every(pt)) && (i.photos || []).every(p => id(p.id) && /^[0-9a-f]{64}$/.test(p.sha256) && pt(p.pos) && hd(p.heading)) && goodMore(i))
+  const day = v => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+  const good = id(d.case.id) && day(d.case.createdAt) && day(d.case.updatedAt) && (d.case.rev == null || Number.isInteger(d.case.rev)) && [d.case.title, d.case.ref, d.case.area, d.case.by, d.case.note].every(v => str(v)) && (!d.case.report || Object.values(d.case.report).every(v => str(v, 1e6))) && goodMore({ protocol: d.case.protocol }) && id(d.items[0]?.id ?? 'x') && d.items.every(i => id(i.id) && Number.isInteger(i.no) && Object.hasOwn(TYPES, i.type) && (!i.cat || Object.hasOwn(CATS, i.cat)) && day(i.createdAt) && [i.title, i.note, i.seal, i.by].every(v => str(v, 1e6)) && pt(i.pos) && hd(i.heading) && pt(i.dist?.a) && pt(i.dist?.b) && (!i.dist || Number.isFinite(i.dist.m)) && (!i.pts || i.pts.length > 0 && i.pts.every(pt)) && (i.photos || []).every(p => id(p.id) && /^[0-9a-f]{64}$/.test(p.sha256) && pt(p.pos) && hd(p.heading)) && goodMore(i))
     && d.log.every(e => Number.isInteger(e.seq) && /^[0-9a-f]{64}$/.test(e.hash) && (e.no == null || Number.isInteger(e.no)));
   if (!good) throw new Error(L('De export bevat ongeldige gegevens.', 'The export contains invalid data.'));
   for (const i of d.items) for (const [k, p] of (i.photos || []).entries()) { const u = m.get(photoName(i, k, p)); if (u) blobs.push({ id: p.id, blob: new Blob([u], { type: /^image\/(jpeg|png|webp|heic|heif)$/.test(p.mime) ? p.mime : 'image/jpeg' }) }); }
