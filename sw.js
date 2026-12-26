@@ -1,7 +1,7 @@
 // Raise VERSION with every release: that is what makes phones fetch the new files.
-const VERSION = 'df-app-5';
+const VERSION = 'df-app-6';
 const SHELL = ['./', 'app.css', 'manifest.webmanifest', 'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/jspdf.js', 'vendor/jszip.js', 'vendor/docx-preview.js',
-  ...['app', 'ui', 'geo', 'store', 'zip', 'sensors', 'camera', 'map', 'export', 'labels', 'demo', 'pdf', 'plan', 'config', 'media', 'protocol', 'protocols', 'ar', 'docx', 'templates', 'pages', 'stt-worker'].map(f => `js/${f}.js`),
+  ...['app', 'ui', 'geo', 'store', 'zip', 'sensors', 'camera', 'map', 'export', 'labels', 'demo', 'pdf', 'plan', 'config', 'media', 'protocol', 'protocols', 'videogps', 'sync', 'docx', 'templates', 'pages', 'stt-worker'].map(f => `js/${f}.js`),
   ...'sq be bs bg ca cs da de et el es fr ga hr is it lv lb lt hu mk mt nb pl pt ro ru sr sk sl fi sv tr uk'.split(' ').map(l => `js/lang/${l}.json`),
   ...['logo.svg', 'mark.svg', 'favicon.svg', 'hero-owl.jpg', 'icon-192.png', 'icon-512.png', 'just-sans-300.woff2', 'just-sans-400.woff2', 'just-sans-500.woff2', 'just-sans-600.woff2', 'libertinus-serif-400.woff2', 'noto-gc-400.woff2', 'noto-gc-600.woff2', 'noto-pdf-400.ttf', 'noto-pdf-600.ttf'].map(f => `assets/${f}`)];
 // Satellite images (server.arcgisonline.com) are left out on purpose: Esri does not allow storing them.

@@ -1,4 +1,4 @@
-import { $, L, icon, coord, degs, cardinal, num, toast, form, sureToLeave } from './ui.js';
+import { $, L, esc, icon, coord, degs, cardinal, num, toast, form, sureToLeave } from './ui.js';
 import { gps, compass } from './sensors.js';
 import { sha256, uid } from './store.js';
 
@@ -60,19 +60,20 @@ export async function takePhotos({ single } = {}) {
 }
 
 // Four draggable handles over a photo: two on a reference of known length, two on the unknown.
-export function photoRuler(el, url, onchange) {
-  el.innerHTML = `<div class="ruler"><img alt=""><svg><line class="r"/><line class="m"/><g class="hs"></g></svg><canvas class="loupe" width="120" height="120" hidden></canvas></div>`;
-  const box = $('.ruler', el), img = $('img', el), svg = $('svg', el), lp = $('.loupe', el), pts = [];
+// ref: two points on the thing of known size. lines: [{ p: [a, b] }] what is measured. Both are filled in and kept up to date here.
+// onchange gets the possible error in image pixels and returns a label for each line.
+export function photoRuler(el, url, ref, lines, onchange) {
+  el.innerHTML = `<div class="ruler"><img alt=""><svg></svg><canvas class="loupe" width="120" height="120" hidden></canvas></div>`;
+  const box = $('.ruler', el), img = $('img', el), svg = $('svg', el), lp = $('.loupe', el); let pts = [];
   const draw = () => {
-    const k = img.clientWidth / img.naturalWidth;
-    svg.setAttribute('viewBox', `0 0 ${img.clientWidth} ${img.clientHeight}`);
-    const set = (l, a, b) => { l.setAttribute('x1', a.x * k); l.setAttribute('y1', a.y * k); l.setAttribute('x2', b.x * k); l.setAttribute('y2', b.y * k); };
-    set($('.r', svg), pts[0], pts[1]); set($('.m', svg), pts[2], pts[3]);
-    $('.hs', svg).innerHTML = pts.map((p, i) => `<g class="${i < 2 ? 'r' : 'm'}" transform="translate(${p.x * k} ${p.y * k})"><circle r="22" class="hit"/><circle r="11"/><path d="M-5 0H5M0-5V5"/></g>`).join('');
-    onchange(pts.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })), 2 / k);
+    if (!img.naturalWidth || !img.clientWidth) return; const { naturalWidth: w, naturalHeight: h } = img, k = img.clientWidth / w, f = n => (n * k).toFixed(1);
+    if (!ref.length) ref.push({ x: w * .25, y: h * .8 }, { x: w * .5, y: h * .8 });
+    lines.forEach((l, n) => { const y = h * Math.max(.1, .6 - n * .14); l.p ||= n % 2 ? [{ x: w * .5, y: h * .15 }, { x: w * .5, y: h * .65 }] : [{ x: w * .2, y }, { x: w * .8, y }]; });
+    const names = onchange(2 / k) || []; pts = [...ref, ...lines.flatMap(l => l.p)]; svg.setAttribute('viewBox', `0 0 ${img.clientWidth} ${img.clientHeight}`);
+    const line = ([a, b], c, t, q = .5) => `<line class="${c}" x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}"/>${t ? `<text x="${f(a.x + (b.x - a.x) * q)}" y="${f(a.y + (b.y - a.y) * q)}" dy="-9">${esc(t)}</text>` : ''}`;
+    svg.innerHTML = line(ref, 'r') + lines.map((l, n) => line(l.p, 'm', names[n], n % 2 ? .8 : .3)).join('') + pts.map((p, i) => `<g class="${i < 2 ? 'r' : 'm'}" transform="translate(${f(p.x)} ${f(p.y)})"><circle r="22" class="hit"/><circle r="11"/><path d="M-5 0H5M0-5V5"/></g>`).join('');
   };
-  img.onload = () => { const { naturalWidth: w, naturalHeight: h } = img; pts.push({ x: w * .25, y: h * .75 }, { x: w * .5, y: h * .75 }, { x: w * .25, y: h * .4 }, { x: w * .75, y: h * .4 }); draw(); };
-  img.src = url;
+  img.onload = draw; img.src = url;
   let drag = -1, dx = 0, dy = 0;
   const at = e => { const r = img.getBoundingClientRect(), k = img.naturalWidth / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, k }; };
   svg.onpointerdown = e => {
@@ -88,6 +89,6 @@ export function photoRuler(el, url, onchange) {
     c.strokeStyle = '#E8B625'; c.beginPath(); c.moveTo(60, 40); c.lineTo(60, 80); c.moveTo(40, 60); c.lineTo(80, 60); c.stroke();
   };
   svg.onpointerup = svg.onpointercancel = () => { drag = -1; lp.hidden = true; };
-  const ro = new ResizeObserver(() => pts.length && draw()); ro.observe(box);
-  return () => ro.disconnect();
+  const ro = new ResizeObserver(draw); ro.observe(box);
+  return { draw, stop: () => ro.disconnect() };
 }

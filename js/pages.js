@@ -8,6 +8,7 @@ import { allProtocols, protocolBody, openProtocol, saveProtocol, checkProtocol, 
 import { REPORT_PARTS, fileName } from './export.js';
 import { BUILTIN, builtinDocx, listTemplates, makeReport, choices, guess } from './templates.js';
 import { inspect } from './docx.js';
+import * as sync from './sync.js';
 import { loadStt, removeStt, sttReady } from './media.js';
 
 const pick = accept => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => ok(i.files[0] || null); i.oncancel = () => ok(null); i.click(); });
@@ -89,7 +90,7 @@ export async function orgPage(ctx, id) {
   f.oninput = upd; upd();
   // Choosing the Netherlands suggests its own numbering; it can be changed back.
   f.country.onchange = () => { if (f.country.value === 'NL' && f.scheme.value === 'auto') { f.scheme.value = 'sin'; upd(); } };
-  f.onsubmit = ctx.submitter(async () => { const d = Object.fromEntries(new FormData(f)); if (d.scheme === 'custom' && !hasNo(d.pattern)) return toast($('#ex').textContent, true); settings.org = { name: d.name.trim(), country: d.country, scheme: d.scheme, pattern: d.pattern.trim() }; ctx.clean(); toast(L('Bewaard', 'Saved')); ctx.route(); });
+  f.onsubmit = ctx.submitter(async () => { const d = Object.fromEntries(new FormData(f)); if (d.scheme === 'custom' && !hasNo(d.pattern)) return toast($('#ex').textContent, true); settings.org = { ...settings.org, name: d.name.trim(), country: d.country, scheme: d.scheme, pattern: d.pattern.trim() }; ctx.clean(); toast(L('Bewaard', 'Saved')); ctx.route(); });
   $$('[data-n]').forEach(b => b.onclick = ctx.guard(async () => {
     const t = tpl[b.dataset.n], r = await sheet(`<h2>${esc(t.name)}</h2><div class="opts">${t.own ? `<button value="map">${icon('edit')}<span>${L('Gegevens koppelen', 'Link data')}</span></button>` : ''}<button value="dl">${icon('save')}<span>${L('Word-bestand downloaden', 'Download Word file')}<small>${L('Met de velden, om in Word aan te passen en weer toe te voegen.', 'With its fields, to adapt in Word and add again.')}</small></span></button>${t.own ? `<button value="rm" class="danger-t">${icon('trash')}<span>${L('Verwijderen', 'Delete')}</span></button>` : ''}</div>`);
     if (r?.value === 'map') ctx.go('#/org/t:' + encodeURIComponent(t.id));
@@ -111,7 +112,7 @@ export async function orgPage(ctx, id) {
   $('#oi').onclick = ctx.guard(async () => {
     const file = await pick('.json,application/json'); if (!file) return; const bad = () => new Error(L('Dit is geen instellingenbestand van Dikaris Field.', 'This is not a Dikaris Field settings file.'));
     let d; try { d = JSON.parse(await file.text()); } catch { throw bad(); } if (d?.format !== 'dikaris-org/1') throw bad();
-    const n = { name: String(d.org?.name || '').slice(0, 120), country: COUNTRIES.includes(d.org?.country) ? d.org.country : '', scheme: Object.hasOwn(SCHEMES, String(d.org?.scheme)) ? d.org.scheme : 'auto', pattern: String(d.org?.pattern || '').slice(0, 80) }, ps = (d.protocols || []).map(checkProtocol), ts = [];
+    const n = { name: String(d.org?.name || '').slice(0, 120), country: COUNTRIES.includes(d.org?.country) ? d.org.country : '', scheme: Object.hasOwn(SCHEMES, String(d.org?.scheme)) ? d.org.scheme : 'auto', pattern: String(d.org?.pattern || '').slice(0, 80), drive: sync.goodClient(d.org?.drive) ? d.org.drive : settings.org?.drive || '' }, ps = (d.protocols || []).map(checkProtocol), ts = [];
     for (const t of d.templates || []) { const data = Uint8Array.from(atob(t.data), c => c.charCodeAt(0)).buffer, info = await inspect(new Blob([data])).catch(() => { throw bad(); }); ts.push({ kind: 'template', id: /^[\w-]{1,64}$/.test(t.id) ? t.id : uidShort('T'), name: String(t.name || '').slice(0, 120), org: String(t.org || '').slice(0, 120), country: COUNTRIES.includes(t.country) ? t.country : '', data, map: info.places.map((_, i) => /^\{@?[\w.]+\}$/.test(t.map?.[i] || '') ? t.map[i] : '') }); }
     ps.forEach(checkFree);
     if (!await ask(L('Instellingen overnemen?', 'Use these settings?'), L('Organisatie: {o}. Protocollen: {p}. Modellen: {t}. Eigen protocollen en modellen met hetzelfde nummer worden vervangen.', 'Organisation: {o}. Protocols: {p}. Templates: {t}. Own protocols and templates with the same number are replaced.', { o: n.name || '–', p: ps.length, t: ts.length }), L('Overnemen', 'Use'))) return;
@@ -167,6 +168,46 @@ export async function reportPage(k, ctx) {
     } finally { b.forEach(x => x.disabled = false); }
   });
   $('#fin').onclick = ctx.guard(async () => { if (!await ctx.haveName()) return; await keep(); const file = await pick(DOCX); if (!file) return; await inspect(file).catch(() => { throw new Error(L('Dit is geen leesbaar Word-bestand (.docx).', 'This is not a readable Word file (.docx).')); }); await preview(ctx, file, file.name.replace(/\.docx$/i, '')); await store.save({ kase: k, action: 'exported', by: ctx.me(), detail: { format: 'docx-final', file: file.name, sha256: await store.sha256(file) } }); });
+}
+
+// ---------- Google Drive ----------
+let back = null; export const cameBack = v => { back = v; };
+export async function syncPage(ctx) {
+  const id = sync.clientId(), my = ctx.seq(), F = (n, l, t = 'password') => `<label class="fld"><span>${l}</span><input type="${t}" name="${n}" required autocomplete="off"></label>`;
+  ctx.app.innerHTML = ctx.header({ back: '#/', over: 'Dikaris Field', title: 'Google Drive' }) + `<main class="wrap"><p>${L('Bewaart uw zaken in uw eigen Google Drive en haalt ze op andere telefoons weer op. Alles wordt op de telefoon versleuteld met een teamwachtwoord: Google kan het niet lezen.', 'Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.')}</p>
+    ${id ? `<button class="btn gold wide" id="go">${L('Nu synchroniseren', 'Sync now')}</button><p class="hint" id="last" role="status">${settings.driveLast ? `${L('Laatst gesynchroniseerd', 'Last synced')}: ${when(settings.driveLast)}` : ''}</p><ul class="items" id="out"></ul>
+      <p class="hint">${L('Gebruik op alle telefoons hetzelfde Google-account en hetzelfde teamwachtwoord. Synchroniseer voor en na het veldwerk, en laat één telefoon tegelijk in dezelfde zaak werken.', 'Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.')}</p>` : ''}
+    <details ${id ? '' : 'open'}><summary>${L('Koppeling met Google instellen', 'Set up the link with Google')}</summary><p class="hint">${L('Eén keer nodig voor de hele organisatie. Het is gratis.', 'Needed once for the whole organisation. It is free.')}</p>
+      <ol class="setup"><li>${L('Open {u} en maak een project.', 'Open {u} and create a project.', { u: 'console.cloud.google.com' })}</li><li>${L('Zet daar de Google Drive API aan.', 'Turn on the Google Drive API there.')}</li><li>${L('Vul het toestemmingsscherm in (extern) en publiceer de app.', 'Fill in the consent screen (external) and publish the app.')}</li><li>${L('Maak een OAuth-client-ID van het type webapplicatie, met dit adres als omleidings-URI:', 'Create an OAuth client ID of the type web application, with this address as redirect URI:')} <b class="mono">${esc(sync.home())}</b></li><li>${L('Plak de client-ID hieronder. Collega’s krijgen die mee met het instellingenbestand van de organisatie.', 'Paste the client ID below. Colleagues get it with the settings file of the organisation.')}</li></ol>
+      <form id="f">${fld('cid', L('Client-ID', 'Client ID'), id, 'maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="….apps.googleusercontent.com"')}<button class="btn">${L('Bewaren', 'Save')}</button></form></details></main>` + ctx.homeNav('settings');
+  ctx.wireCase(null, false); ctx.watchDirty($('#f'));
+  $('#f').onsubmit = ctx.submitter(async () => { const v = $('[name=cid]').value.trim(); if (v && !sync.goodClient(v)) return toast(L('Dit is geen client-ID van Google.', 'This is not a Google client ID.'), true); settings.org = { ...settings.org, drive: v }; ctx.clean(); toast(L('Bewaard', 'Saved')); ctx.route(); });
+  if (!id) return;
+  // The first phone sets the team password, the others have to know it.
+  const pass = async (isNew, again) => {
+    const r = await sheet(`<h2>${L('Teamwachtwoord', 'Team password')}</h2><p>${isNew ? L('Kies een wachtwoord van minstens 10 tekens en geef het aan uw collega’s. Zonder dit wachtwoord zijn de bestanden op Drive niet te openen, ook niet door ons.', 'Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.') : L('Vul het teamwachtwoord in dat op de eerste telefoon is gekozen.', 'Enter the team password that was chosen on the first phone.')}</p>${again ? `<p class="warn">${L('Wachtwoord klopt niet.', 'Wrong password.')}</p>` : ''}${F('a', L('Teamwachtwoord', 'Team password'))}${isNew ? F('b', L('Nogmaals', 'Again')) : ''}<div class="row"><button class="btn ghost" value="">${L('Annuleren', 'Cancel')}</button><button class="btn" value="ok">${L('Verder', 'Continue')}</button></div>`, null, d => { const bad = !isNew ? '' : d.a.trim().length < 10 ? L('Minstens 10 tekens.', 'At least 10 characters.') : d.a !== d.b ? L('De wachtwoorden zijn niet gelijk.', 'The passwords are not the same.') : ''; if (bad) toast(bad, true); return !bad; });
+    return r?.data.a ?? null;
+  };
+  const how = { same: L('Gelijk', 'Up to date'), sent: L('Verzonden', 'Sent'), received: L('Opgehaald', 'Received'), conflict: L('Op twee telefoons apart gewijzigd. Er is niets overschreven.', 'Changed separately on two phones. Nothing was overwritten.'), skipped: L('Staat op Drive, verwijderd van deze telefoon', 'On Drive, deleted from this phone') };
+  // While something runs the button is off; a lost sign-in leads back to Google.
+  const run = async f => { const b = $('#go'); if (b.disabled) return; if (!sync.signedIn()) { if (ctx.tracking()) return toast(L('Stop eerst de lopende route.', 'Stop the running track first.'), true); return sync.signIn(); } b.disabled = true; try { await f(); } catch (e) { console.warn('sync', e); if (ctx.seq() === my) $('#last').textContent = ''; toast(sync.problem(e.code), true); } finally { b.disabled = false; } };
+  const all = () => run(async () => {
+    $('#last').textContent = L('Bezig met synchroniseren…', 'Syncing…'); const l = await sync.syncAll({ ask: pass, onstep: n => { if (ctx.seq() === my) $('#last').textContent = `${L('Bezig met synchroniseren…', 'Syncing…')} ${num(n)}`; } }); if (ctx.seq() !== my) return; if (!l) { $('#last').textContent = ''; return; }
+    $('#last').textContent = `${L('Laatst gesynchroniseerd', 'Last synced')}: ${when(settings.driveLast)}`;
+    $('#out').innerHTML = l.map((r, n) => `<li class="syn"><div class="tx"><b>${esc([r.ref, r.title].filter(Boolean).join(' · ') || '–')}</b><small class="${how[r.how] && r.how !== 'conflict' ? '' : 'nobak'}">${how[r.how] || sync.problem(r.how)}</small></div>${['conflict', 'skipped'].includes(r.how) ? `<button class="btn ghost" data-n="${n}">${L('Kies', 'Choose')}</button>` : ''}</li>`).join('') || `<li>${L('Er zijn nog geen zaken.', 'There are no cases yet.')}</li>`;
+    $$('[data-n]').forEach(b => b.onclick = ctx.guard(() => choose(l[b.dataset.n])));
+  });
+  const choose = async r => {
+    const opt = (v, t, s = '') => `<button value="${v}"><span>${t}${s ? `<small>${s}</small>` : ''}</span></button>`;
+    if (r.how === 'skipped') {
+      const a = await sheet(`<h2>${esc(r.ref)}</h2><div class="opts">${opt('get', L('Weer ophalen', 'Fetch again'))}${opt('del', L('Ook van Drive verwijderen', 'Delete from Drive as well'), L('Gaat naar de prullenbak van Drive. Een telefoon die de zaak nog heeft, zet hem er weer op.', 'Goes to the Drive bin. A phone that still has the case puts it back.'))}</div>`); if (!a) return;
+      if (a.value === 'get') { sync.forget(r.id); return all(); } return run(async () => { await sync.trash(r.id, pass); toast(L('Van Drive verwijderd', 'Deleted from Drive')); ctx.route(); });
+    }
+    const a = await sheet(`<h2>${esc(r.ref)}</h2><p>${L('Deze zaak is op twee telefoons apart gewijzigd. Kies welke versie verdergaat.', 'This case was changed separately on two phones. Choose which version goes on.')}</p><div class="opts">${opt('drive', L('Versie van Drive nemen', 'Take the version from Drive'), L('De versie van deze telefoon wordt eerst als ZIP bewaard.', 'The version on this phone is saved as a ZIP first.'))}${opt('mine', L('Versie van deze telefoon houden', 'Keep the version on this phone'), L('Die komt op Drive. De andere telefoon mag daarna kiezen.', 'It goes to Drive. The other phone can choose after that.'))}</div>`); if (!a) return;
+    if (a.value === 'drive') { const k = await store.getCase(r.id); await ctx.exportCase(k, 'zip'); if (!await ask(L('Is de ZIP bewaard?', 'Is the ZIP saved?'), L('Daarna vervangt de versie van Drive die op deze telefoon.', 'After that the version from Drive replaces the one on this phone.'), L('Vervangen', 'Replace'), { danger: true })) return; }
+    await run(async () => { await sync.solve(r.id, a.value, pass); }); await all();
+  };
+  $('#go').onclick = all; const b = back; back = null; if (b === 'ok') all(); else if (b) toast(L('Google gaf geen toegang tot Drive.', 'Google did not give access to Drive.'), true);
 }
 
 // ---------- speech recognition and passcode, on the settings page ----------

@@ -2,12 +2,13 @@
 import { $, L, lang, esc, icon, num, toast, settings, sheet, ask as confirm, form } from './ui.js';
 import { gps, compass } from './sensors.js';
 import { sha256, uid } from './store.js';
+import { videoPlace } from './videogps.js';
 
 export const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const mediaMeta = ({ blob, ...m }) => m;
 const MAXVIDEO = 500e6;
 async function record(blob, kind, src, extra = {}) {
-  const pos = src === 'upload' ? null : gps.fresh(30000);
+  const pos = src === 'upload' ? null : gps.fresh(30000); // where the file says it was made can be passed in extra
   return { id: uid(), kind, blob, sha256: await sha256(blob), mime: blob.type || (kind === 'audio' ? 'audio/mp4' : 'video/mp4'), size: blob.size, ts: new Date().toISOString(), src, pos: pos ? { ...pos, src: 'gps' } : null, ...extra };
 }
 
@@ -47,18 +48,22 @@ export async function recordVoice() {
   });
 }
 
-const pickFile = capture => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; if (capture) i.capture = 'environment'; i.onchange = () => ok(i.files[0] || null); i.oncancel = () => ok(null); i.click(); });
+// Android's photo picker removes the position from what it hands over. Asking for other files too opens the file browser, which does not.
+const ANY = 'video/*,.mp4,.mov,.m4v,.3gp,.webm,application/octet-stream', EXT = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', '3gp': 'video/3gpp', webm: 'video/webm', mkv: 'video/x-matroska' };
+const pickFile = capture => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = capture ? 'video/*' : ANY; if (capture) i.capture = 'environment'; i.onchange = () => ok(i.files[0] || null); i.oncancel = () => ok(null); i.click(); });
 const videoInfo = blob => new Promise(ok => { const v = document.createElement('video'), u = URL.createObjectURL(blob), end = r => { URL.revokeObjectURL(u); clearTimeout(t); ok(r); }, t = setTimeout(() => end({}), 8000); v.preload = 'metadata'; v.muted = true; v.onloadedmetadata = () => end({ dur: Number.isFinite(v.duration) ? Math.round(v.duration * 10) / 10 : null, w: v.videoWidth, h: v.videoHeight }); v.onerror = () => end({}); v.src = u; });
-// The phone's own camera makes the best video; a file from the gallery is stored without a position, because it was not made here and now.
+// The phone's own camera makes the best video; a file from the gallery gets the position written in the file itself, or none, because it was not made here and now.
 export async function addVideo() {
-  const r = await sheet(`<h2>${L('Video', 'Video')}</h2><div class="opts"><button value="rec">${icon('video')}<span>${L('Video opnemen', 'Record video')}</span></button><button value="up">${icon('save')}<span>${L('Bestaande video kiezen', 'Choose an existing video')}<small>${L('Wordt bewaard zonder GPS-positie.', 'Stored without a GPS position.')}</small></span></button></div>`);
+  const r = await sheet(`<h2>${L('Video', 'Video')}</h2><div class="opts"><button value="rec">${icon('video')}<span>${L('Video opnemen', 'Record video')}</span></button><button value="up">${icon('save')}<span>${L('Bestaande video kiezen', 'Choose an existing video')}<small>${L('De app leest de GPS-positie uit het bestand, als die erin staat.', 'The app reads the GPS position from the file, if it is in there.')}</small></span></button></div>`);
   if (!r) return null; if (r.value === 'rec') { gps.start(); compass.needsTap() || compass.start(); }
   const f = await pickFile(r.value === 'rec'); if (!f) return null;
-  if (!/^video\//.test(f.type)) return toast(L('Dit bestand is geen video.', 'This file is not a video.'), true), null;
+  const mime = /^video\//.test(f.type) ? f.type : EXT[f.name.split('.').pop().toLowerCase()]; if (!mime) return toast(L('Dit bestand is geen video.', 'This file is not a video.'), true), null;
   if (f.size > MAXVIDEO) return toast(L('Deze video is groter dan 500 MB. Neem kortere delen op.', 'This video is larger than 500 MB. Record shorter parts.'), true), null;
   toast(L('Video verwerken…', 'Processing video…')); const info = await videoInfo(f);
   if (!info.dur && !info.w && !await confirm(L('Video toch bewaren?', 'Keep this video anyway?'), L('Dit toestel kan het bestand niet afspelen. Misschien is het beschadigd of geen video.', 'This device cannot play the file. It may be damaged or not a video.'), L('Toch bewaren', 'Save anyway'))) return null;
-  return record(new Blob([f], { type: f.type }), 'video', r.value === 'rec' ? 'camera' : 'upload', { ...info, ...(r.value === 'rec' ? { heading: compass.heading } : { fileDate: new Date(f.lastModified).toISOString() }) });
+  const own = await videoPlace(f).catch(() => null), up = r.value !== 'rec';
+  if (up) toast(own ? L('GPS-positie uit de video gelezen', 'GPS position read from the video') : L('In dit videobestand staat geen GPS-positie.', 'This video file has no GPS position in it.'), !own);
+  return record(new Blob([f], { type: mime }), 'video', r.value === 'rec' ? 'camera' : 'upload', { ...info, ...(r.value === 'rec' ? { heading: compass.heading } : { fileDate: new Date(f.lastModified).toISOString() }), ...(own && (up || !gps.fresh(30000)) ? { pos: own } : {}) });
 }
 export const player = (m, url) => m.kind === 'audio' ? `<audio controls aria-label="${L('Spraaknotitie', 'Voice note')}" preload="metadata" src="${esc(url)}"></audio>` : `<video controls aria-label="${L('Video', 'Video')}" playsinline preload="metadata" src="${esc(url)}"></video>`;
 

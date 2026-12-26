@@ -1,12 +1,11 @@
 import { esc, L, coord, when, dist, gpsDist, degs, cardinal, num, lang } from './ui.js';
 import { toRD, pathLength } from './geo.js';
-import { measureName } from './ar.js';
 import { followedName } from './protocol.js';
 import { mmss } from './media.js';
 import { makeZip, readZip } from './zip.js';
 import { sitePlan } from './plan.js';
 import * as store from './store.js';
-import { TYPES, CATS, typeName, catName, actionName, describeProblems } from './labels.js';
+import { measureName, TYPES, CATS, typeName, catName, actionName, describeProblems } from './labels.js';
 
 export const LOGO = async light => { const t = await (await fetch('assets/logo.svg')).text(); return light ? t.replaceAll('#EDEDE8', '#0D1D2C') : t; };
 const pad = n => String(n).padStart(3, '0');
@@ -45,8 +44,10 @@ export function gpx(kase, items) {
     items.filter(i => i.pts && !i.withdrawn).map(i => `<trk><name>${i.no} ${esc(i.title)}</name>${segments(i.pts).map(s => `<trkseg>${s.map(p => `<trkpt ${t(p)}><time>${p.ts}</time></trkpt>`).join('')}</trkseg>`).join('')}</trk>`).join('\n') + '\n</gpx>';
 }
 
-const posSrc = s => ({ gps: 'GPS', 'gps-avg': L('GPS, gemiddeld', 'GPS, averaged'), map: L('op kaart geplaatst', 'placed on map') })[s] || s;
+export const mediaPos = p => coord(p) + (p.acc != null ? ` ±${num(p.acc)} m` : '') + (p.src === 'file' ? ` (${posSrc('file')})` : '');
+const posSrc = s => ({ gps: 'GPS', 'gps-avg': L('GPS, gemiddeld', 'GPS, averaged'), map: L('op kaart geplaatst', 'placed on map'), file: L('uit het videobestand', 'from the video file') })[s] || s;
 export const method = m => ({ gps: L('GPS-posities', 'GPS positions'), photo: L('Foto met referentiemaat', 'Photo with reference scale'), manual: L('Gemeten met laser of meetlint', 'Measured with laser or tape'), ar: L('Camerameting (AR), indicatief', 'Camera measurement (AR), indicative'), arapp: L('Meet-app van de telefoon (AR), indicatief', 'Measure app on the phone (AR), indicative') })[m] || m;
+export const sizeText = m => dist(m.m) + (m.err != null ? ` ± ${dist(m.err)}` : '');
 export const custodyText = c => `${when(c.ts)} · ${c.from} → ${c.to}${c.place ? ' · ' + c.place : ''}${c.reason ? ' · ' + c.reason : ''}`;
 // Everything known about a record, as label and text. Used on screen and in every report.
 export function facts(i, items = []) {
@@ -61,18 +62,19 @@ export function facts(i, items = []) {
   if (h) r.push([L('Richting', 'Bearing'), `${degs(h.true)} ${cardinal(h.true)} · ${h.decl ? `${L('magnetisch', 'magnetic')} ${degs(h.mag)}, ${L('declinatie', 'declination')} ${num(h.decl, 1)}°` : L('magnetisch', 'magnetic')}${h.src === 'manual' ? ' · ' + L('ingevoerd', 'typed in') : ''}`]);
   if (i.dist) {
     const g = i.dist.method === 'gps', f = g ? gpsDist : dist;
-    r.push([L('Afstand', 'Distance'), f(i.dist.m) + (i.dist.err != null ? ` ± ${f(i.dist.err)}` : '')], [L('Methode', 'Method'), method(i.dist.method)]);
+    if (i.dist.ms) for (const m of i.dist.ms) r.push([measureName(m.label), sizeText(m)]);
+    else r.push([L('Afstand', 'Distance'), f(i.dist.m) + (i.dist.err != null ? ` ± ${f(i.dist.err)}` : '')]);
+    r.push([L('Methode', 'Method'), method(i.dist.method)]);
     if (i.dist.bearing != null) r.push([L('Richting A → B', 'Bearing A → B'), `${degs(i.dist.bearing)} ${cardinal(i.dist.bearing)} (${L('ware noorden', 'true north')})`]);
     if (i.dist.ref) r.push([L('Referentiemaat', 'Reference length'), dist(i.dist.ref)], ...(i.dist.from ? [[L('Foto', 'Photo'), L('uit vastlegging {n}', 'from record {n}', { n: i.dist.from })]] : []));
     if (i.dist.a) r.push(['A', `${i.dist.a.label || ''} ${coord(i.dist.a)}`], ['B', `${i.dist.b.label || ''} ${coord(i.dist.b)}`]);
   }
-  if (i.dist?.ms) for (const m of i.dist.ms) r.push([measureName(m.label), dist(m.m)]);
   if (i.pts) r.push([L('Lengte', 'Length'), gpsDist(pathLength(i.pts))], [L('Punten', 'Points'), i.pts.length], [L('Periode', 'Period'), `${when(i.pts[0].ts)} – ${when(i.pts.at(-1).ts)}`]);
   r.push([L('Vastgelegd', 'Recorded'), when(i.createdAt) + (i.by ? ' · ' + i.by : '')]);
   if (i.method) r.push([L('Wijze van veiligstellen en verpakken', 'Collection and packaging'), i.method]);
   if (i.protocol) r.push(...protocolFacts(i.protocol));
   for (const c of i.custody || []) r.push([L('Overdracht', 'Handover'), custodyText(c)]);
-  (i.media || []).forEach((m, k) => r.push([mediaLabel(i, k, m), `${mediaName(i, k, m)} · ${when(m.ts)}${m.src === 'upload' ? ` · ${L('bestaand bestand', 'existing file')}${m.fileDate ? `, ${L('datum van het bestand', 'file date')} ${when(m.fileDate)}` : ''}` : ''}${m.pos ? ` · ${coord(m.pos)} ±${num(m.pos.acc)} m` : ''}`], ...(m.transcript?.reviewed ? [[L('Transcriptie', 'Transcript'), m.transcript.text]] : m.transcript ? [[L('Transcriptie', 'Transcript'), L('nog niet gecontroleerd', 'not reviewed yet')]] : [])));
+  (i.media || []).forEach((m, k) => r.push([mediaLabel(i, k, m), `${mediaName(i, k, m)} · ${when(m.ts)}${m.src === 'upload' ? ` · ${L('bestaand bestand', 'existing file')}${m.fileDate ? `, ${L('datum van het bestand', 'file date')} ${when(m.fileDate)}` : ''}` : ''}${m.pos ? ` · ${mediaPos(m.pos)}` : ''}`], ...(m.transcript?.reviewed ? [[L('Transcriptie', 'Transcript'), m.transcript.text]] : m.transcript ? [[L('Transcriptie', 'Transcript'), L('nog niet gecontroleerd', 'not reviewed yet')]] : [])));
   return r;
 }
 export function protocolFacts(u) {
@@ -122,18 +124,21 @@ const goodMore = i => str(i.code, 200) && str(i.method) && (i.link == null || /^
   && arr(i.media) && (i.media || []).every(m => ['audio', 'video'].includes(m.kind) && /^[\w-]{1,64}$/.test(m.id) && /^[0-9a-f]{64}$/.test(m.sha256) && /^(audio|video)\/[\w.+-]+$/.test(m.mime) && (m.dur == null || Number.isFinite(m.dur)) && (m.pos == null || (Number.isFinite(m.pos.lat) && Number.isFinite(m.pos.lon))) && (!m.transcript || str(m.transcript.text, 1e6)))
   && arr(i.custody) && (i.custody || []).every(c => str(c.from) && str(c.to) && str(c.place) && str(c.reason) && str(c.ts, 40))
   && (!i.protocol || (str(i.protocol.id, 100) && str(i.protocol.version, 40) && str(i.protocol.name, 400) && ['', 'yes', 'partly', 'no'].includes(i.protocol.followed) && str(i.protocol.deviation) && str(i.protocol.alternative) && Array.isArray(i.protocol.steps) && i.protocol.steps.every(s => str(s.t))))
-  && arr(i.dist?.ms) && (i.dist?.ms || []).every(m => Number.isFinite(m.m) && str(m.label, 40));
-export async function openZip(file) {
-  const m = await readZip(file), txt = n => new TextDecoder().decode(m.get(n));
-  if (!m.has('case.json')) throw new Error(L('Dit is geen export van Dikaris Field.', 'This is not a Dikaris Field export.'));
-  const d = JSON.parse(txt('case.json')), blobs = [];
-  if (d.format !== 'dikaris-field/1' || !d.case?.id || !Array.isArray(d.items) || !Array.isArray(d.log)) throw new Error(L('Onbekende exportversie.', 'Unknown export version.'));
+  && arr(i.dist?.ms) && (i.dist?.ms || []).every(m => Number.isFinite(m.m) && str(m.label, 40) && (m.err == null || Number.isFinite(m.err)));
+export function checkCase(d) {
+  if (d?.format !== 'dikaris-field/1' || !d.case?.id || !Array.isArray(d.items) || !Array.isArray(d.log)) throw new Error(L('Onbekende exportversie.', 'Unknown export version.'));
   // An export may come from anyone: check the fields that end up in links, names and markup.
   const id = v => typeof v === 'string' && /^[\w-]{1,64}$/.test(v), pt = p => p == null || (Number.isFinite(p.lat) && Number.isFinite(p.lon) && (p.acc == null || Number.isFinite(p.acc))), hd = h => h == null || (Number.isFinite(h.true) && Number.isFinite(h.mag));
   const day = v => typeof v === 'string' && !Number.isNaN(Date.parse(v));
   const good = id(d.case.id) && day(d.case.createdAt) && day(d.case.updatedAt) && (d.case.rev == null || Number.isInteger(d.case.rev)) && [d.case.title, d.case.ref, d.case.area, d.case.by, d.case.note].every(v => str(v)) && (!d.case.report || Object.values(d.case.report).every(v => str(v, 1e6))) && goodMore({ protocol: d.case.protocol }) && id(d.items[0]?.id ?? 'x') && d.items.every(i => id(i.id) && Number.isInteger(i.no) && Object.hasOwn(TYPES, i.type) && (!i.cat || Object.hasOwn(CATS, i.cat)) && day(i.createdAt) && [i.title, i.note, i.seal, i.by].every(v => str(v, 1e6)) && pt(i.pos) && hd(i.heading) && pt(i.dist?.a) && pt(i.dist?.b) && (!i.dist || Number.isFinite(i.dist.m)) && (!i.pts || i.pts.length > 0 && i.pts.every(pt)) && (i.photos || []).every(p => id(p.id) && /^[0-9a-f]{64}$/.test(p.sha256) && pt(p.pos) && hd(p.heading)) && goodMore(i))
     && d.log.every(e => Number.isInteger(e.seq) && /^[0-9a-f]{64}$/.test(e.hash) && (e.no == null || Number.isInteger(e.no)));
   if (!good) throw new Error(L('De export bevat ongeldige gegevens.', 'The export contains invalid data.'));
+}
+export async function openZip(file) {
+  const m = await readZip(file), txt = n => new TextDecoder().decode(m.get(n));
+  if (!m.has('case.json')) throw new Error(L('Dit is geen export van Dikaris Field.', 'This is not a Dikaris Field export.'));
+  const d = JSON.parse(txt('case.json')), blobs = [];
+  checkCase(d);
   for (const i of d.items) for (const [k, p] of (i.photos || []).entries()) { const u = m.get(photoName(i, k, p)); if (u) blobs.push({ id: p.id, blob: new Blob([u], { type: /^image\/(jpeg|png|webp|heic|heif)$/.test(p.mime) ? p.mime : 'image/jpeg' }) }); }
   for (const i of d.items) for (const [k, p] of (i.media || []).entries()) { const u = m.get(mediaName(i, k, p)); if (u) blobs.push({ id: p.id, blob: new Blob([u], { type: p.mime }) }); }
   const check = await store.verify(d.case.id, { kase: d.case, items: d.items, log: d.log, blob: x => blobs.find(b => b.id === x)?.blob });

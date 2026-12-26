@@ -1,10 +1,9 @@
 // Crime scene reports in Word format: the data that can be placed, the templates that come with the app, and making a draft.
 import { L, lang, inLanguage, coord, when, num, degs, cardinal, settings } from './ui.js';
 import { toRD, pathLength } from './geo.js';
-import { facts, checkText, fileName, custodyText, stepsText, method, photoName, mediaName, mediaLabel, LOGO, REPORT_PARTS } from './export.js';
-import { typeName, catName, actionName } from './labels.js';
+import { sizeText, mediaPos, facts, checkText, fileName, custodyText, stepsText, method, photoName, mediaName, mediaLabel, LOGO, REPORT_PARTS } from './export.js';
+import { measureName, typeName, catName, actionName } from './labels.js';
 import { gpsDist, dist } from './ui.js';
-import { measureName } from './ar.js';
 import { followedName } from './protocol.js';
 import { org, countryName } from './config.js';
 import { sitePlan } from './plan.js';
@@ -43,7 +42,7 @@ export async function reportData(kase, items) {
       position: i.pos ? coord(i.pos) : '–', latitude: i.pos ? i.pos.lat.toFixed(6) : '–', longitude: i.pos ? i.pos.lon.toFixed(6) : '–', accuracy: i.pos?.acc != null ? `±${num(i.pos.acc, 1)} m` : '–', rd: i.pos && toRD(i.pos) ? `${num(toRD(i.pos).x)} / ${num(toRD(i.pos).y)}` : '–', bearing: i.heading ? `${degs(i.heading.true)} ${cardinal(i.heading.true)}` : '–',
       recorded: when(i.createdAt), by: D(i.by), seal: D(i.seal), handling: D(i.method), protocol: u ? u.name : '–', protocol_id: u ? u.id : '–', protocol_version: u ? u.version : '–', followed: u ? followedName(u.followed) : '–', steps: u ? stepsText(u) : '–', deviation: D(u?.deviation), alternative: D(u?.alternative),
       custody: (i.custody || []).map(custodyText).join('\n') || '–', files: [...(i.photos || []).map((f, k) => photoName(i, k, f)), ...(i.media || []).map((m, k) => mediaName(i, k, m))].join('\n') || '–', transcripts: (i.media || []).filter(m => m.transcript?.reviewed).map(m => m.transcript.text).join('\n\n') || '–',
-      measurement: i.dist ? (i.dist.ms ? i.dist.ms.map(m => `${measureName(m.label)} ${dist(m.m)}`).join(', ') : (i.dist.method === 'gps' ? gpsDist : dist)(i.dist.m) + (i.dist.err != null ? ` ± ${dist(i.dist.err)}` : '')) : i.pts ? gpsDist(pathLength(i.pts)) : '–', method: i.dist ? method(i.dist.method) : '–', withdrawn: i.withdrawn ? `${when(i.withdrawn.ts)}: ${i.withdrawn.reason}` : '–', linked: ident(items.find(q => q.id === i.link) || { code: '–' }), photos: photosOf(i), sheet: sheet(i) };
+      measurement: i.dist ? (i.dist.ms ? i.dist.ms.map(m => `${measureName(m.label)} ${sizeText(m)}`).join(', ') : (i.dist.method === 'gps' ? gpsDist : dist)(i.dist.m) + (i.dist.err != null ? ` ± ${dist(i.dist.err)}` : '')) : i.pts ? gpsDist(pathLength(i.pts)) : '–', method: i.dist ? method(i.dist.method) : '–', withdrawn: i.withdrawn ? `${when(i.withdrawn.ts)}: ${i.withdrawn.reason}` : '–', linked: ident(items.find(q => q.id === i.link) || { code: '–' }), photos: photosOf(i), sheet: sheet(i) };
   };
   const of = t => items.filter(i => i.type === t), ev = of('evidence').map(row), all = items.map(row), w = all.filter((_, n) => items[n].withdrawn), prot = [...(kase.protocol ? [row({ no: 0, code: L('Hele zaak', 'Whole case'), type: 'note', title: kase.title, createdAt: kase.createdAt, protocol: kase.protocol })] : []), ...all.filter((_, n) => items[n].protocol)], media = items.flatMap(i => (i.media || []).map((m, k) => ({ i, m, k })));
   const T = { id: L('Spoornummer', 'Evidence ID'), d: L('Omschrijving', 'Description'), pos: L('Positie', 'Position'), rec: L('Vastgelegd', 'Recorded'), pr: L('Protocol', 'Protocol') };
@@ -58,7 +57,7 @@ export async function reportData(kase, items) {
     measure_table: listed(['#', T.d, L('Meting', 'Measurement'), L('Methode', 'Method')], [...of('distance'), ...of('bearing')].map(row).map(r => [r.no, r.description, r.measurement === '–' ? r.bearing : r.measurement, r.method]), [700, 3300, 2500, 2500]),
     path_table: listed(['#', T.d, L('Lengte', 'Length'), T.rec], of('track').map(row).map(r => [r.no, r.description, r.measurement, r.recorded]), [700, 3800, 1800, 2700]),
     note_table: listed(['#', L('Waarneming', 'Observation'), T.pos, T.rec], of('note').map(row).map(r => [r.no, r.description, r.position, r.recorded]), [700, 4300, 2100, 1900]),
-    media_table: listed([L('Bestand', 'File'), L('Tijd', 'Time'), T.pos, 'SHA-256'], media.map(({ i, m, k }) => [`${i.withdrawn ? OFF + ': ' : ''}${mediaLabel(i, k, m)}\n${mediaName(i, k, m)}`, when(m.ts), m.pos ? coord(m.pos) : '–', m.sha256]), [2600, 1700, 1900, 2800]),
+    media_table: listed([L('Bestand', 'File'), L('Tijd', 'Time'), T.pos, 'SHA-256'], media.map(({ i, m, k }) => [`${i.withdrawn ? OFF + ': ' : ''}${mediaLabel(i, k, m)}\n${mediaName(i, k, m)}`, when(m.ts), m.pos ? mediaPos(m.pos) : '–', m.sha256]), [2600, 1700, 1900, 2800]),
     transcripts: () => media.filter(({ m }) => m.transcript?.reviewed).map(({ i, m, k }) => p(`${i.withdrawn ? OFF + ': ' : ''}${mediaLabel(i, k, m)} · ${when(m.ts)}`, { b: true, keep: true }) + p(m.transcript.text)).join('') || none(),
     protocol_table: listed([T.id, T.pr, L('Gevolgd', 'Followed'), L('Afgevinkte stappen', 'Steps completed'), L('Afwijking en alternatief', 'Deviation and alternative')], prot.map(r => [r.code, `${r.protocol}\n${r.protocol_id} v${r.protocol_version}`, r.followed, r.steps, [r.deviation, r.alternative].filter(v => v !== '–').join('\n') || '–']), [1500, 2500, 1200, 1500, 2300]),
     withdrawn_table: listed([T.id, T.d, L('Ingetrokken', 'Withdrawn')], w.map(r => [r.code, r.title, r.withdrawn]), [2000, 3000, 4000]),

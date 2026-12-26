@@ -27,7 +27,7 @@ const write = async (stores, f) => { const tx = (await db()).transaction(stores,
 // Records written before the lock was turned on stay readable and are encrypted at the next unlock.
 let key = null, vid = null; // vid: which lock this key belongs to
 const te = new TextEncoder(), td = new TextDecoder(), ALL = ['cases', 'items', 'blobs', 'log'];
-const IDX = { cases: ['id'], items: ['id', 'caseId'], blobs: ['id', 'caseId'], log: ['caseId', 'seq'], track: ['id'] };
+const IDX = { cases: ['id'], items: ['id', 'caseId'], blobs: ['id', 'caseId'], log: ['caseId', 'seq'], track: ['id'], sync: ['id'] };
 // Other open windows must notice when the lock is turned on, off or erased.
 const chan = 'BroadcastChannel' in window ? new BroadcastChannel('dikaris-lock') : null;
 export const onLockChange = f => { if (chan) chan.onmessage = f; };
@@ -67,18 +67,23 @@ export const enableLock = (code, onprogress) => lock(async () => {
   const v = { id: 'vault', vid: uid(), salt, iv, iter, wrapped: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await wrapKey(code, salt, iter), raw), pending: true };
   await write(['meta'], tx => tx.objectStore('meta').put(v));
   key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); vid = v.vid; chan?.postMessage(1);
-  await sweep(seal, onprogress); await write(['meta'], tx => tx.objectStore('meta').put({ ...v, pending: false }));
+  await sweep(seal, onprogress); const y = await read('meta', s => s.get('sync')), z = y && await seal('sync', y); await write(['meta'], tx => { if (z) tx.objectStore('meta').put(z); tx.objectStore('meta').put({ ...v, pending: false }); });
 });
 export const disableLock = onprogress => lock(async () => {
   await rightKey();
   const v = await read('meta', s => s.get('vault')); await write(['meta'], tx => tx.objectStore('meta').put({ ...v, pending: true }));
-  await sweep(unseal, onprogress); await write(['meta'], tx => tx.objectStore('meta').delete('vault')); key = vid = null; chan?.postMessage(1);
+  await sweep(unseal, onprogress); const y = await unseal('sync', await read('meta', s => s.get('sync'))); await write(['meta'], tx => { if (y) tx.objectStore('meta').put(y); tx.objectStore('meta').delete('vault'); }); key = vid = null; chan?.postMessage(1);
 });
-export const eraseAll = () => lock(async () => { await write([...ALL, 'meta'], tx => [...ALL, 'meta'].forEach(s => tx.objectStore(s).clear())); key = vid = null; for (const k of ['track', 'name', 'backup']) localStorage.removeItem('df.' + k); await caches.delete('df-tiles'); chan?.postMessage(1); });
+export const eraseAll = () => lock(async () => { await write([...ALL, 'meta'], tx => [...ALL, 'meta'].forEach(s => tx.objectStore(s).clear())); key = vid = null; for (const k of ['track', 'name', 'backup', 'driveSkip', 'driveLast']) localStorage.removeItem('df.' + k); await caches.delete('df-tiles'); chan?.postMessage(1); });
 // A running track, kept here instead of in localStorage while the lock is on.
 export const keyed = () => !!key;
 export const putTrack = s => lock(async () => { await rightKey(); const r = s && await seal('track', { id: 'track', s }); await write(['meta'], tx => s ? tx.objectStore('meta').put(r) : tx.objectStore('meta').delete('track')); });
 export const getTrack = async () => (await unseal('track', await read('meta', s => s.get('track'))))?.s ?? null;
+
+// The key for Google Drive, encrypted as well while the lock is on.
+export const putMeta = (id, v) => lock(async () => { await rightKey(); const r = await seal(id, { id, v }); await write(['meta'], tx => tx.objectStore('meta').put(r)); });
+export const getMeta = async id => (await unseal(id, await read('meta', s => s.get(id))))?.v ?? null;
+export const dropMeta = id => write(['meta'], tx => tx.objectStore('meta').delete(id));
 
 // ---------- library ----------
 export const listLibrary = async kind => (await read('library', s => s.getAll())).filter(x => x.kind === kind);
@@ -150,9 +155,10 @@ export async function verify(caseId, src) {
   return { ok: !problems.length, problems, entries: log.length, photos, media, seal: prev };
 }
 // An export of a case that is already here is an update when its log continues the log on this device.
-export const importCase = ({ kase, items, log, blobs }) => lock(async () => {
+// replace: the last hash of the log that may be thrown away, so nothing added since is lost by accident.
+export const importCase = ({ kase, items, log, blobs }, { replace } = {}) => lock(async () => {
   await rightKey(); const mine = await getLog(kase.id);
-  if (mine.length) {
+  if (replace) { if (mine.at(-1)?.hash !== replace) throw err('changed'); } else if (mine.length) {
     const same = mine.every((e, n) => n >= log.length || e.hash === log[n].hash);
     if (!same) throw err('diverged'); if (mine.length >= log.length) throw err('exists');
   }
@@ -163,11 +169,19 @@ export const importCase = ({ kase, items, log, blobs }) => lock(async () => {
   for (const i of items) its.push(await seal('items', { ...i, caseId: kase.id }));
   for (const b of blobs) bl.push(await seal('blobs', { ...b, caseId: kase.id }));
   for (const e of log) lg.push(await seal('log', { ...e, caseId: kase.id }));
+  const old = replace ? await getItems(kase.id) : [], keep = new Set(items.flatMap(i => [i.id, ...(i.photos || []).map(p => p.id), ...(i.media || []).map(p => p.id)]));
   await write(ALL, tx => {
+    if (replace) { tx.objectStore('log').delete(range(kase.id)); for (const i of old) { if (!keep.has(i.id)) tx.objectStore('items').delete(i.id); for (const p of [...(i.photos || []), ...(i.media || [])]) if (!keep.has(p.id)) tx.objectStore('blobs').delete(p.id); } }
     tx.objectStore('cases').put(c); its.forEach(i => tx.objectStore('items').put(i));
     bl.forEach(b => tx.objectStore('blobs').put(b)); lg.forEach(e => tx.objectStore('log').put(e));
   });
   return mine.length ? 'updated' : 'new';
+});
+// Exports made on another phone in the meantime. They changed nothing in the case, so they can be added to the end of this log.
+export const addExports = (caseId, list) => lock(async () => {
+  await rightKey(); let last = (await getLog(caseId)).at(-1); const content = await sha256(canonical(contentOf(await getCase(caseId)))), out = [];
+  for (const x of list) { const e = { ...x, caseId, subject: caseId, no: null, seq: last.seq + 1, content, prev: last.hash, detail: { ...x.detail, addedBySync: true } }; e.hash = await entryHash(e); out.push(await seal('log', e)); last = e; }
+  await write(['log'], tx => out.forEach(e => tx.objectStore('log').put(e)));
 });
 export const removeCase = id => lock(async () => {
   const tx = (await db()).transaction(['cases', 'items', 'blobs', 'log'], 'readwrite');

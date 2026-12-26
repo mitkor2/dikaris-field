@@ -2,7 +2,9 @@
 import { L, settings, lang } from './ui.js';
 import * as store from './store.js';
 
-export const org = () => ({ name: '', country: '', scheme: 'auto', pattern: '', ...settings.org });
+// Google client ID for the sync with Google Drive. Not a secret. An organisation can fill in its own in the app.
+export const DRIVE_CLIENT = '';
+export const org = () => ({ name: '', country: '', scheme: 'auto', pattern: '', drive: '', ...settings.org });
 export const COUNTRIES = 'AL AD AT BE BA BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM TR UA VA XK'.split(' ');
 export const countryName = c => { if (!c) return ''; try { return new Intl.DisplayNames([lang(), 'en'], { type: 'region' }).of(c); } catch { return c; } };
 

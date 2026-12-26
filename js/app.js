@@ -1,16 +1,16 @@
 import { $, $$, esc, L, lang, LANGS, loadLang, settings, num, when, clock, dist, gpsDist, coord, cardinal, degs, icon, toast, sheet, ask, form, parseNum, fillIn, sureToLeave } from './ui.js';
 import * as geo from './geo.js';
 import * as store from './store.js';
+import * as sync from './sync.js';
 import { gps, compass, tracker, makeHeading } from './sensors.js';
 import { takePhotos, photoMeta, photoRuler } from './camera.js';
-import { TYPES, CATS, typeName, typeIcon, catName, actionName, describeProblems } from './labels.js';
-import { report, buildZip, openZip, facts, protocolFacts, checkText } from './export.js';
+import { MEASURES, measureName, SCALES, TYPES, CATS, typeName, typeIcon, catName, actionName, describeProblems } from './labels.js';
+import { sizeText, mediaPos, report, buildZip, openZip, facts, protocolFacts, checkText } from './export.js';
 import { createMap, saveArea } from './map.js';
 import { mapWarning } from './plan.js';
 import { newCode, codeProblem, tidyCode, scheme, applyColors, COLORS, colorName } from './config.js';
 import { recordVoice, addVideo, mediaMeta, player, mmss, sttReady, transcribe } from './media.js';
 import { protocolBlock, finishUse } from './protocol.js';
-import { MEASURES, measureName, measureAR, arSupported } from './ar.js';
 import * as pages from './pages.js';
 
 const app = $('#app');
@@ -103,7 +103,7 @@ async function home() {
     <main class="wrap"><p class="kicker">${L('Zaken', 'Cases')}</p>
       ${cases.length ? `<ul class="cases">${cases.map((k, n) => `<li><a href="${href(k, 'map')}"><small>${esc(k.ref)}${k.demo ? ` · ${L('voorbeeld', 'example')}` : ''}${k.closed ? ` · ${L('gesloten', 'closed')}` : ''}</small><b>${esc(k.title)}</b><span>${[k.area, L('Vastleggingen: {n}', 'Records: {n}', { n: counts[n] }), when(k.updatedAt)].filter(Boolean).map(esc).join(' · ')}</span>${unsaved[n] ? `<span class="nobak">${settings.backup?.[k.id] ? L('Gewijzigd sinds de laatste reservekopie', 'Changed since the last backup') : L('Nog geen reservekopie', 'No backup yet')}</span>` : ''}</a><button class="iconbtn" data-k="${n}" aria-label="${L('Zaakmenu', 'Case menu')}: ${esc(k.ref)}">${icon('more')}</button></li>`).join('')}</ul>`
       : `<p class="lead">${L('Nog geen zaken op dit toestel. Maak een zaak aan, of bekijk eerst een voorbeeld.', 'No cases on this device yet. Create one, or look at an example first.')}</p>`}
-      <div class="row wrapr"><a class="btn ghost" href="#/library">${L('Protocollen', 'Protocols')}</a><button class="btn ghost" id="imp">${L('Export openen', 'Open an export')}</button>${cases.some(k => k.demo) ? '' : `<button class="btn ghost" id="demo">${L('Voorbeeldzaak', 'Example case')}</button>`}</div>
+      <div class="row wrapr">${sync.clientId() ? `<a class="btn ghost" href="#/sync">${L('Synchroniseren', 'Sync')}</a>` : ''}<a class="btn ghost" href="#/library">${L('Protocollen', 'Protocols')}</a><button class="btn ghost" id="imp">${L('Export openen', 'Open an export')}</button>${cases.some(k => k.demo) ? '' : `<button class="btn ghost" id="demo">${L('Voorbeeldzaak', 'Example case')}</button>`}</div>
     </main></div>` + homeNav('');
   wireCase(null, false); $$('[data-k]').forEach(b => b.onclick = guard(() => caseMenu(cases[+b.dataset.k])));
   $('#imp').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.zip,application/zip'; i.onchange = guard(() => i.files[0] && importFile(i.files[0])); i.click(); };
@@ -197,7 +197,7 @@ async function deleteCase(k) {
   const items = await store.getItems(k.id), photos = items.reduce((s, i) => s + (i.photos?.length || 0), 0), strict = items.length > 0 && !k.demo;
   const r = await ask(L('Zaak definitief verwijderen?', 'Delete this case for good?'), L('De zaak verdwijnt van dit toestel, met alle vastleggingen ({n}) en foto’s ({p}). Dit kan niet ongedaan worden gemaakt.', 'The case is removed from this device, with all records ({n}) and photos ({p}). This cannot be undone.', { n: items.length, p: photos }) + (strict ? ' ' + L('Typ het zaaknummer om te bevestigen: {ref}', 'Type the case number to confirm: {ref}', { ref: k.ref }) : ''), L('Verwijderen', 'Delete'), { danger: true, ...(strict ? { input: L('Zaaknummer', 'Case number'), required: true } : {}) });
   if (!r) return; if (strict && r.text.trim() !== k.ref) return toast(L('Zaaknummer komt niet overeen.', 'Case number does not match.'), true);
-  if (tracker.state?.caseId === k.id) { tracker.stop(); tracker.clear(); } await store.removeCase(k.id); toast(L('Zaak verwijderd', 'Case deleted')); go('#/');
+  if (tracker.state?.caseId === k.id) { tracker.stop(); tracker.clear(); } await store.removeCase(k.id); sync.skip(k); toast(L('Zaak verwijderd', 'Case deleted')); go('#/');
 }
 const watchDirty = f => f.addEventListener('input', () => form.dirty = true);
 
@@ -254,12 +254,12 @@ let frozen = null;
 // Live position block: averages while the ranger stands still. Few readings by default, because waiting
 // costs more in the field than averaging gains; Settings offers more.
 const READINGS = [1, 3, 5, 10, 20], MAXWAIT = 15000;
-function positionBlock(el, onchange = () => {}, idle = false) {
+function positionBlock(el, onchange = () => {}, idle = false, given = null) {
   const goal = READINGS.includes(settings.readings) ? settings.readings : 5;
-  let samples = [], fixed = null, off, t, ended = false; // idle: the item was not made here and now, so no position by itself
+  let samples = [], fixed = given, off, t, ended = false; // idle: the item was not made here and now, so no position by itself
   const draw = () => {
     const a = fixed || geo.average(samples), err = gps.error;
-    el.innerHTML = `<div class="pos ${ended && a ? 'ok' : ''}"><div class="tx"><small>${fixed ? L('Op kaart geplaatst', 'Placed on map') : ended && a ? L('Positie vastgelegd', 'Position recorded') : a ? L('Sta stil bij het spoor', 'Stand still at the evidence') : L('Positie', 'Position')}</small>
+    el.innerHTML = `<div class="pos ${ended && a ? 'ok' : ''}"><div class="tx"><small>${fixed ? fixed.src === 'file' ? L('Positie uit het videobestand', 'Position from the video file') : L('Op kaart geplaatst', 'Placed on map') : ended && a ? L('Positie vastgelegd', 'Position recorded') : a ? L('Sta stil bij het spoor', 'Stand still at the evidence') : L('Positie', 'Position')}</small>
       <b class="mono">${a ? coord(a) : idle ? L('Niet automatisch ingevuld', 'Not filled in automatically') : err === 'denied' ? L('Locatietoegang geweigerd', 'Location access blocked') : L('GPS zoekt…', 'Searching for GPS…')}</b><span>${a ? (fixed ? L('Nauwkeurigheid onbekend', 'Accuracy unknown') : `±${num(a.acc, 1)} m · ${L('metingen: {n}', 'readings: {n}', { n: a.n })}${a.acc > 25 ? ` · <em>${L('zwak signaal', 'weak signal')}</em>` : ''}`) : ''}</span></div>
       ${ended || fixed || err || idle ? '' : `<progress max="${goal}" value="${samples.length}"></progress>`}<div class="row">${idle && !a ? `<button type="button" data-a="again">${L('Waar ik nu sta', 'Where I am standing')}</button>` : ended || fixed ? `<button type="button" data-a="again">${L('Opnieuw meten', 'Measure again')}</button>` : a ? `<button type="button" data-a="stop">${L('Nu vastleggen', 'Use this now')}</button>` : ''}<button type="button" data-a="map">${L('Op kaart kiezen', 'Choose on map')}</button></div></div>`;
     $$('button', el).forEach(b => b.onclick = async () => {
@@ -276,7 +276,7 @@ function positionBlock(el, onchange = () => {}, idle = false) {
     off = gps.on(p => { if (p && Date.now() - Date.parse(p.ts) < 10000) { samples.push(p); if (samples.length >= goal) return stop(); } draw(); }); draw();
   };
   if (idle) draw(); else run(); onLeave(() => { off?.(); clearTimeout(t); });
-  return { get value() { const a = fixed || geo.average(samples); return a ? { ...a, src: fixed ? 'map' : a.n > 1 ? 'gps-avg' : 'gps' } : null; } };
+  return { get value() { const a = fixed || geo.average(samples); return a ? { ...a, src: fixed ? fixed.src : a.n > 1 ? 'gps-avg' : 'gps' } : null; } };
 }
 function pickOnMap(at) {
   return new Promise(ok => {
@@ -328,7 +328,7 @@ async function newItem(k, type) {
     protocolBlock($('#proto'), proto, '');
     $$('[name=cat]').forEach(r => r.onchange = guard(async () => { await protocolBlock($('#proto'), proto, r.value, () => form.dirty = true); const f = $('[name=code]'); if (f && f.value === suggested && !scheme().manual) f.value = suggested = await newCode(k, r.value, me()); }));
   }
-  const pos = positionBlock($('#pos'), undefined, media[0]?.src === 'upload');
+  const pos = positionBlock($('#pos'), undefined, media[0]?.src === 'upload', media[0]?.src === 'upload' ? media[0].pos : null);
   if (type === 'bearing') {
     const box = $('.hd'), draw = () => {
       box.innerHTML = `<div class="pos ${heading ? 'ok' : ''}"><div class="tx"><small>${L('Richting', 'Bearing')}</small><b class="big">${heading ? `${degs(heading.true)} ${cardinal(heading.true)}` : L('Nog niet vastgelegd', 'Not recorded yet')}</b></div><div class="row"><button type="button" data-a="s">${L('Van kompas', 'From compass')}</button><button type="button" data-a="m">${L('Zelf invoeren', 'Type in')}</button></div></div>`;
@@ -362,16 +362,16 @@ async function commit(k, item, photos) {
 
 async function newDistance(k) {
   const link = pendingLink; pendingLink = null; const items = (await store.getItems(k.id)).filter(i => !i.withdrawn), placed = items.filter(i => i.pos), photos = items.flatMap(i => (i.photos || []).map((p, n) => ({ p, i, n })));
-  const hasAr = await arSupported(); let ms = [], typed = '', mode = link ? (hasAr ? 'ar' : 'photo') : 'gps', ends = { a: null, b: null }, shot = null, res = null, ref = 10, undo = null; const local = [];
+  let typed = '', mode = 'photo', ends = { a: null, b: null }, shot = null, res = null, scale = 'ruler', ref = '10', refPts = [], lines = [{ label: 'length' }], undo = null; const local = [];
   onLeave(() => { undo?.(); local.forEach(l => l()); });
   app.innerHTML = caseHead(k, href(k, 'map')) + `<main class="wrap"><p class="kicker">${typeName('distance')}</p>
-    <div class="seg" role="tablist">${[['gps', L('Tussen punten', 'Between points')], ['photo', L('Op foto', 'On a photo')], ['ar', L('Camera (AR)', 'Camera (AR)')], ['manual', L('Zelf gemeten', 'Measured')]].map(([v, l]) => `<button role="tab" data-m="${v}">${l}</button>`).join('')}</div>
+    <div class="seg" role="tablist">${[['photo', L('Op foto', 'On a photo')], ['gps', L('Tussen punten', 'Between points')], ['manual', L('Zelf gemeten', 'Measured')]].map(([v, l]) => `<button role="tab" data-m="${v}">${l}</button>`).join('')}</div>
     <form id="f"><div id="body"></div><div id="res" class="result" role="status"></div>${linkField(items, link)}${titleField('')}${noteField('')}<button class="btn wide">${L('Bewaren', 'Save')}</button></form></main>`;
   wireCase(k); watchDirty($('#f'));
   const show = wrong => {
     const r = $('#res'); if (wrong) res = null; if (!res) { r.innerHTML = wrong ? `<p class="warn">${L('Vul alleen een getal in, zonder eenheid of punten voor duizendtallen.', 'Enter only a number, without a unit or thousands separators.')}</p>` : ''; return; } const f = mode === 'gps' ? gpsDist : dist;
-    if (mode === 'ar') { r.innerHTML = `<p class="warn">${L('Indicatieve maat. Maak ook een foto met een schaalverdeling ernaast als bewijs.', 'Indicative measurement. Also take a photo with a scale next to it as evidence.')}</p>`; return; }
-    r.innerHTML = `<b>${f(res.m)}</b><span>${res.err != null ? '± ' + f(res.err) : mode === 'gps' ? L('onzekerheid onbekend: een punt is op de kaart gekozen', 'uncertainty unknown: a point was chosen on the map') : ''}${res.bearing != null ? ` · ${degs(res.bearing)} ${cardinal(res.bearing)}` : ''}</span>${mode === 'gps' && res.err > res.m * 0.2 ? `<p class="warn">${L('Te kort voor GPS: de onzekerheid is meer dan 20% van de afstand. Meet dit op een foto of met de laser.', 'Too short for GPS: the uncertainty is more than 20% of the distance. Measure this on a photo or with the laser.')}</p>` : mode === 'photo' ? `<p>${L('De marge geldt voor het plaatsen van de punten, niet voor schuin fotograferen.', 'The margin covers placing the points, not photographing at an angle.')}</p>` : ''}`;
+    if (mode === 'photo') { r.innerHTML = `<p>${L('De marge geldt voor het plaatsen van de punten, niet voor schuin fotograferen.', 'The margin covers placing the points, not photographing at an angle.')}</p>`; return; }
+    r.innerHTML = `<b>${f(res.m)}</b><span>${res.err != null ? '± ' + f(res.err) : mode === 'gps' ? L('onzekerheid onbekend: een punt is op de kaart gekozen', 'uncertainty unknown: a point was chosen on the map') : ''}${res.bearing != null ? ` · ${degs(res.bearing)} ${cardinal(res.bearing)}` : ''}</span>${mode === 'gps' && res.err > res.m * 0.2 ? `<p class="warn">${L('Te kort voor GPS: de onzekerheid is meer dan 20% van de afstand. Meet dit op een foto of met de laser.', 'Too short for GPS: the uncertainty is more than 20% of the distance. Measure this on a photo or with the laser.')}</p>` : ''}`;
   };
   const draw = () => {
     undo?.(); undo = null; res = null; $$('[data-m]').forEach(b => b.setAttribute('aria-selected', b.dataset.m === mode)); const body = $('#body');
@@ -379,35 +379,31 @@ async function newDistance(k) {
       const sel = e => `<div class="end"><span class="no evidence">${e.toUpperCase()}</span><div class="tx"><b>${ends[e] ? esc(ends[e].label) : L('Kies een punt', 'Choose a point')}</b><small class="mono">${ends[e] ? coord(ends[e]) + (ends[e].acc != null ? ` ±${num(ends[e].acc, 1)} m` : '') : ''}</small></div><button type="button" class="btn ghost" data-e="${e}">${ends[e] ? L('Wijzig', 'Change') : L('Kies', 'Choose')}</button></div>`;
       body.innerHTML = sel('a') + sel('b'); $$('[data-e]', body).forEach(b => b.onclick = guard(async () => { const p = await choosePoint(placed); if (p) { ends[b.dataset.e] = p; form.dirty = true; draw(); } }));
       if (ends.a && ends.b) res = { method: 'gps', m: geo.haversine(ends.a, ends.b), err: geo.combinedError(ends.a, ends.b), bearing: geo.bearing(ends.a, ends.b), a: ends.a, b: ends.b };
-    } else if (mode === 'ar') {
-      const method = hasAr ? 'ar' : 'arapp', calc = () => { const l = ms.filter(m => m.m > 0); res = l.length ? { method, m: l[0].m, err: null, ms: l.map(m => ({ m: m.m, label: m.label })) } : null; show(ms.some(m => m.raw?.trim() && !(m.m > 0))); };
-      if (!hasAr && !ms.length) ms = [{ label: 'length', m: 0 }, { label: 'width', m: 0 }];
-      body.innerHTML = `<p class="hint">${hasAr ? L('Richt de camera op het spoor, zet een beginpunt en een eindpunt. U kunt meerdere maten achter elkaar nemen.', 'Point the camera at the evidence, place a start point and an end point. You can take several measurements in a row.') : L('Deze browser kan niet zelf met de camera meten. Meet met de app Meten van uw telefoon (op iPhone: Meet-app van Apple), en vul de maten hier in. Meten op een foto kan altijd.', 'This browser cannot measure with the camera itself. Use the measuring app on your phone (on iPhone: Apple’s Measure app) and enter the sizes here. Measuring on a photo always works.')}</p>
-        ${hasAr ? `<button type="button" class="btn gold wide" id="ar">${icon('ar')}${ms.length ? L('Verder meten', 'Measure more') : L('Meten met de camera', 'Measure with the camera')}</button>` : ''}
-        ${ms.map((m, n) => `<div class="end"><select data-l="${n}" aria-label="${L('Soort maat', 'Kind of measurement')}">${Object.keys(MEASURES).map(x => `<option value="${x}" ${x === m.label ? 'selected' : ''}>${measureName(x)}</option>`).join('')}</select>${hasAr ? `<b class="tx">${dist(m.m)}</b>` : `<label class="fld tx cmf"><input data-v="${n}" inputmode="decimal" value="${esc(m.raw ?? (m.m ? +(m.m * 100).toFixed(1) : ''))}" aria-label="${measureName(m.label)}, cm"><span>cm</span></label>`}<button type="button" class="btn ghost" data-r="${n}" aria-label="${L('Verwijderen', 'Delete')}">${icon('close')}</button></div>`).join('')}
-        ${hasAr ? '' : `<button type="button" class="btn ghost" id="more">${L('Maat toevoegen', 'Add measurement')}</button>`}`;
-      if ($('#ar')) $('#ar').onclick = guard(async () => { let r; try { r = await measureAR(); } catch (e) { console.warn(e); return toast(L('Meten met de camera is niet gestart. Sta cameratoegang toe, of meet op een foto.', 'Camera measuring did not start. Allow camera access, or measure on a photo.'), true); } if (r.length) { ms.push(...r); form.dirty = true; draw(); } });
-      if ($('#more')) $('#more').onclick = () => { ms.push({ label: 'other', m: 0 }); draw(); };
-      $$('[data-l]', body).forEach(s => s.onchange = () => { ms[s.dataset.l].label = s.value; calc(); }); $$('[data-r]', body).forEach(b => b.onclick = () => { ms.splice(+b.dataset.r, 1); draw(); });
-      $$('[data-v]', body).forEach(f => f.oninput = () => { const v = parseNum(f.value), x = ms[f.dataset.v]; x.raw = f.value; x.m = v > 0 ? Math.round(v * 100) / 10000 : 0; calc(); });
-      calc(); return;
     } else if (mode === 'manual') {
       body.innerHTML = `<label class="fld"><span>${L('Afstand in meters', 'Distance in metres')}</span><input id="mm" inputmode="decimal" autocomplete="off" value="${esc(typed)}"></label>`;
       const calc = () => { const v = parseNum(typed); res = v > 0 ? { method: 'manual', m: v, err: null } : null; show(typed && !res); }; $('#mm').oninput = e => { typed = e.target.value; calc(); }; calc(); return;
     } else {
       body.innerHTML = `<p class="hint">${L('Leg een voorwerp met bekende maat naast het spoor en fotografeer er recht boven. Zet de gele punten op die maat en de witte punten op wat u wilt meten.', 'Put an object of known size next to the evidence and photograph it from straight above. Place the yellow points on that object and the white points on what you want to measure.')}</p>
-        ${shot ? `<div id="rul"></div><label class="fld"><span>${L('Lengte tussen de gele punten (cm)', 'Length between the yellow points (cm)')}</span><input id="ref" inputmode="decimal" value="${ref}"></label>` : ''}
+        <label class="fld"><span>${L('Voorwerp met bekende maat', 'Object of known size')}</span><select id="sc">${Object.entries(SCALES).map(([v, [, l]]) => `<option value="${v}" ${v === scale ? 'selected' : ''}>${l()}</option>`).join('')}</select></label>
+        ${shot ? `<div id="rul"></div><label class="fld"><span>${L('Lengte tussen de gele punten (cm)', 'Length between the yellow points (cm)')}</span><input id="ref" inputmode="decimal" value="${esc(ref)}"></label>${lines.map((m, n) => `<div class="end"><select data-l="${n}" aria-label="${L('Soort maat', 'Kind of measurement')}">${Object.keys(MEASURES).map(x => `<option value="${x}" ${x === m.label ? 'selected' : ''}>${measureName(x)}</option>`).join('')}</select><b class="tx" data-v="${n}"></b>${lines.length > 1 ? `<button type="button" class="btn ghost" data-r="${n}" aria-label="${L('Verwijderen', 'Delete')}">${icon('close')}</button>` : ''}</div>`).join('')}<button type="button" class="btn ghost" id="more">${L('Maat toevoegen', 'Add measurement')}</button>` : ''}
         <div class="row wrapr"><button type="button" class="btn ghost" id="np">${shot ? L('Andere foto maken', 'Take another photo') : L('Foto maken', 'Take photo')}</button>${photos.length ? `<button type="button" class="btn ghost" id="op">${L('Foto uit zaak', 'Photo from case')}</button>` : ''}</div>`;
-      const use = (blob, meta, isNew) => { const url = URL.createObjectURL(blob); local.push(() => URL.revokeObjectURL(url)); shot = { url, meta, isNew }; form.dirty = true; draw(); };
+      const use = (blob, meta, isNew) => { const url = URL.createObjectURL(blob); local.push(() => URL.revokeObjectURL(url)); shot = { url, meta, isNew }; refPts = []; lines.forEach(l => { l.p = null; }); form.dirty = true; draw(); };
+      $('#sc').onchange = e => { scale = e.target.value; ref = String(SCALES[scale][0]); draw(); };
       $('#np').onclick = guard(async () => { const [s] = await takePhotos({ single: true }); if (s) use(s.blob, s, true); });
       if ($('#op')) $('#op').onclick = guard(async () => {
         const r = await sheet(`<h2>${L('Kies een foto', 'Choose a photo')}</h2><div class="strip grid">${photos.map(({ p, i, n }, x) => `<button value="${x + 1}"><img data-p="${esc(p.id)}" alt="${L('Foto', 'Photo')} ${i.no}-${n + 1}"></button>`).join('')}</div>`, fillPhotos);
         if (r) { const x = photos[r.value - 1]; use(await store.getBlob(x.p.id), { ...x.p, from: x.i.no }, false); }
       });
       if (shot) {
-        let pts, slop; const calc = () => { const r = pts && geo.photoLength(...pts, ref / 100, slop); res = r ? { method: 'photo', m: r.len, err: r.err, ref: ref / 100, pts, photo: shot.meta.id, from: shot.meta.from } : null; show(); };
-        undo = photoRuler($('#rul'), shot.url, (p, s) => { pts = p; slop = s; calc(); });
-        $('#ref').oninput = e => { ref = parseNum(e.target.value) || 0; if (ref > 0) calc(); else { res = null; show(!!e.target.value); } };
+        const at = p => ({ x: Math.round(p.x), y: Math.round(p.y) }), calc = slop => {
+          const cm = parseNum(ref), ms = cm > 0 ? lines.map(l => { const q = geo.photoLength(...refPts, ...l.p, cm / 100, slop); return q && { label: l.label, m: q.len, err: q.err, pts: l.p.map(at) }; }) : [];
+          res = ms.length && ms.every(Boolean) ? { method: 'photo', m: ms[0].m, err: ms[0].err, ref: cm / 100, scale, pts: [...refPts.map(at), ...ms[0].pts], ms, photo: shot.meta.id, from: shot.meta.from } : null;
+          $$('[data-v]', body).forEach((b, n) => { b.textContent = ms[n] ? sizeText(ms[n]) : '–'; }); show(!(cm > 0)); return ms.map(m => m ? dist(m.m) : '');
+        };
+        const rul = photoRuler($('#rul'), shot.url, refPts, lines, calc); undo = rul.stop;
+        $('#ref').oninput = e => { ref = e.target.value; rul.draw(); };
+        $('#more').onclick = () => { lines.push({ label: Object.keys(MEASURES)[Math.min(lines.length, 4)] }); draw(); };
+        $$('[data-l]', body).forEach(x => x.onchange = () => { lines[x.dataset.l].label = x.value; rul.draw(); }); $$('[data-r]', body).forEach(b => b.onclick = () => { lines.splice(+b.dataset.r, 1); draw(); });
       }
     }
     show();
@@ -416,7 +412,7 @@ async function newDistance(k) {
   $('#f').onsubmit = submitter(async e => {
     if (!res) return toast(L('Er is nog geen afstand om te bewaren.', 'There is no distance to save yet.'), true);
     const d = Object.fromEntries(new FormData(e.target)), ph = shot?.isNew ? [shot.meta] : [], here = gps.fresh();
-    await commit(k, { id: store.uid(), caseId: k.id, type: 'distance', link: d.link || undefined, title: d.title.trim(), note: d.note.trim(), dist: res, pos: mode === 'gps' ? null : ph[0]?.pos || (['manual', 'ar'].includes(mode) && here ? { ...here, src: 'gps' } : null), photos: ph.map(photoMeta), by: me() }, ph);
+    await commit(k, { id: store.uid(), caseId: k.id, type: 'distance', link: d.link || undefined, title: d.title.trim(), note: d.note.trim(), dist: res, pos: mode === 'gps' ? null : ph[0]?.pos || (mode === 'manual' && here ? { ...here, src: 'gps' } : null), photos: ph.map(photoMeta), by: me() }, ph);
   });
 }
 async function choosePoint(placed) {
@@ -437,7 +433,7 @@ async function detail(k, id) {
   const lockd = k.closed || i.withdrawn;
   app.innerHTML = caseHead(k, href(k, 'items')) + `<main class="wrap detail ${i.withdrawn ? 'off' : ''}"><div class="dh"><span class="no ${i.type}">${i.no}</span><h2>${esc(label(i))}</h2></div>
     ${i.withdrawn ? `<p class="warn">${L('Ingetrokken', 'Withdrawn')}: ${esc(i.withdrawn.reason)}</p>` : ''}${(i.photos || []).map((p, n) => `<figure><img data-p="${esc(p.id)}" alt="${L('Foto', 'Photo')} ${n + 1}"><figcaption>${when(p.ts)}${p.pos ? ` · ${coord(p.pos)} ±${num(p.pos.acc)} m` : ` · ${L('geen GPS-positie', 'no GPS position')}`}${p.heading ? ` · ${degs(p.heading.true)} ${cardinal(p.heading.true)}` : ''}</figcaption></figure>`).join('')}
-    ${(i.media || []).map((m, n) => `<section class="medbox"><div data-m-id="${esc(m.id)}" data-kind="${esc(m.kind)}"></div><p class="hint">${m.kind === 'audio' ? L('Spraaknotitie', 'Voice note') : L('Video', 'Video')}${m.dur ? ` · ${mmss(m.dur)}` : ''} · ${when(m.ts)}${m.src === 'upload' && m.fileDate ? ` · ${L('datum van het bestand', 'file date')} ${when(m.fileDate)}` : ''}${m.pos ? ` · ${coord(m.pos)}` : ` · ${L('geen GPS-positie', 'no GPS position')}`}</p>${m.transcript ? `<p class="pre">${esc(m.transcript.text)}</p>${m.transcript.reviewed ? '' : `<p class="warn">${L('Transcriptie nog niet gecontroleerd: komt niet in het verslag.', 'Transcript not reviewed yet: it is left out of the report.')}</p>`}` : ''}${lockd ? '' : `<button class="btn ghost" data-t="${n}">${m.transcript ? L('Transcriptie controleren', 'Review transcript') : L('Transcriptie maken', 'Make transcript')}</button>`}</section>`).join('')}
+    ${(i.media || []).map((m, n) => `<section class="medbox"><div data-m-id="${esc(m.id)}" data-kind="${esc(m.kind)}"></div><p class="hint">${m.kind === 'audio' ? L('Spraaknotitie', 'Voice note') : L('Video', 'Video')}${m.dur ? ` · ${mmss(m.dur)}` : ''} · ${when(m.ts)}${m.src === 'upload' && m.fileDate ? ` · ${L('datum van het bestand', 'file date')} ${when(m.fileDate)}` : ''}${m.pos ? ` · ${mediaPos(m.pos)}` : ` · ${L('geen GPS-positie', 'no GPS position')}`}</p>${m.transcript ? `<p class="pre">${esc(m.transcript.text)}</p>${m.transcript.reviewed ? '' : `<p class="warn">${L('Transcriptie nog niet gecontroleerd: komt niet in het verslag.', 'Transcript not reviewed yet: it is left out of the report.')}</p>`}` : ''}${lockd ? '' : `<button class="btn ghost" data-t="${n}">${m.transcript ? L('Transcriptie controleren', 'Review transcript') : L('Transcriptie maken', 'Make transcript')}</button>`}</section>`).join('')}
     ${i.note ? `<p class="pre">${esc(i.note)}</p>` : ''}<dl>${facts(i, all).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
     ${lockd ? '' : `<div class="row wrapr"><button class="btn" id="ed">${L('Aanvullen', 'Edit')}</button>${i.photos?.length || i.type !== 'track' ? `<button class="btn ghost" id="ap">${L('Foto toevoegen', 'Add photo')}</button>` : ''}${i.type !== 'track' ? `<button class="btn ghost" id="av">${L('Spraak of video toevoegen', 'Add voice or video')}</button>` : ''}${i.type === 'evidence' ? `<button class="btn ghost" id="mz">${L('Meten', 'Measure')}</button><button class="btn ghost" id="pr">${L('Protocol', 'Protocol')}</button><button class="btn ghost" id="cu">${L('Overdracht', 'Handover')}</button>` : ''}<button class="btn ghost" id="wd">${L('Intrekken', 'Withdraw')}</button></div><p class="hint">${L('Positie, metingen en foto’s liggen vast. Klopt er iets niet, trek de vastlegging dan in en maak een nieuwe.', 'Position, measurements and photos are fixed. If something is wrong, withdraw the record and make a new one.')}</p>`}
     <div class="row steps">${step(all[at - 1], L('Vorige', 'Previous'))}<a class="btn" href="${href(k, 'items')}">${L('Klaar', 'Done')}</a>${step(all[at + 1], L('Volgende', 'Next'))}</div></main>` + nav(k, '');
@@ -547,7 +543,7 @@ async function settingsPage() {
     <p class="hint">${L('Telefoons wijzen naar het magnetische noorden. Vul de declinatie van uw gebied in om richtingen naar het ware noorden om te rekenen. Laat 0 staan als u die niet kent.', 'Phones point to magnetic north. Enter the declination for your area to convert bearings to true north. Leave it at 0 if you do not know it.')}</p>
     ${['markerColor', 'trackColor'].map((f, n) => `<fieldset class="chips sw"><legend>${n ? L('Kleur van routes op de kaart', 'Colour of tracks on the map') : L('Kleur van sporen op de kaart', 'Colour of evidence markers on the map')}</legend>${Object.keys(COLORS).map(c => `<label><input type="radio" name="${f}" value="${c}" ${(settings[f] || (n ? 'magenta' : 'gold')) === c ? 'checked' : ''}><span><i style="background:${COLORS[c]}"></i>${colorName(c)}</span></label>`).join('')}</fieldset>`).join('')}
     <button class="btn wide">${L('Bewaren', 'Save')}</button></form>
-    <p class="kicker">${L('Organisatie', 'Organisation')}</p><a class="btn ghost wide" href="#/org">${L('Land, spoornummers en verslagmodellen', 'Country, evidence IDs and report templates')}</a><a class="btn ghost wide" href="#/library">${L('Protocollen', 'Protocols')}</a>
+    <p class="kicker">${L('Organisatie', 'Organisation')}</p><a class="btn ghost wide" href="#/org">${L('Land, spoornummers en verslagmodellen', 'Country, evidence IDs and report templates')}</a><a class="btn ghost wide" href="#/library">${L('Protocollen', 'Protocols')}</a><a class="btn ghost wide" href="#/sync">${L('Synchroniseren met Google Drive', 'Sync with Google Drive')}</a>
     <div id="extra"></div><p class="kicker">${L('Dit toestel', 'This device')}</p>
     <dl><dt>${L('Offline gebruik', 'Offline use')}</dt><dd>${ready ? L('Klaar', 'Ready') : L('Nog niet klaar: open de app één keer met internet', 'Not ready: open the app once with a connection')}</dd><dt>${L('Opslag', 'Storage')}</dt><dd>${num((est.usage || 0) / 1e6, 1)} MB ${L('gebruikt', 'used')}</dd><dt>${L('Bewaarzekerheid', 'Protection')}</dt><dd>${kept ? L('Browser ruimt niets zelf op', 'Browser will not clear data by itself') : L('Browser kan data opruimen. Installeer de app op het beginscherm en exporteer vaak.', 'Browser may clear data. Install the app on the home screen and export often.')}</dd><dt>${L('Kaartdelen', 'Map tiles')}</dt><dd>${num(tiles)}</dd></dl>
     ${tiles ? `<button class="btn ghost" id="ct">${L('Kaartdelen wissen', 'Clear map tiles')}</button>` : ''}
@@ -575,13 +571,14 @@ async function route() {
       const k = await store.getCase(id); if (my !== seq) return; if (!k) return go('#/');
       if (tab === 'items' || tab === 'map') await caseTabs(k, tab); else if (tab === 'compass') compassTab(k); else if (tab === 'file') await fileTab(k); else if (tab === 'edit' && !k.closed) caseForm(k);
       else if (tab === 'new' && !k.closed) await newItem(k, x); else if (tab === 'i') await detail(k, x); else if (tab === 'report') await pages.reportPage(k, ctx); else return go(href(k, 'map'));
-    } else if (a === 'new') caseForm(); else if (a === 'map') await worldMap(); else if (a === 'compass') compassTab(null); else if (a === 'settings') await settingsPage(); else if (a === 'library') await pages.libraryPage(ctx, id); else if (a === 'org') await pages.orgPage(ctx, id); else await home();
+    } else if (a === 'new') caseForm(); else if (a === 'map') await worldMap(); else if (a === 'compass') compassTab(null); else if (a === 'settings') await settingsPage(); else if (a === 'library') await pages.libraryPage(ctx, id); else if (a === 'org') await pages.orgPage(ctx, id); else if (a === 'sync') await pages.syncPage(ctx); else await home();
   } catch (e) { fail(e); }
   scrollTo(0, 0);
 }
-const ctx = { app, header, homeNav, caseHead, nav, wireCase, go, route, href, guard, fail, submitter, watchDirty, deliver, me, onLeave, busy: () => form.dirty || !!$('dialog') || !!tracker.state, clean: () => { form.dirty = false; }, haveName, tracking: () => !!tracker.state, touch: () => { form.dirty = true; }, seq: () => seq };
+const ctx = { app, header, homeNav, caseHead, nav, wireCase, go, route, href, guard, fail, submitter, watchDirty, deliver, exportCase, me, onLeave, busy: () => form.dirty || !!$('dialog') || !!tracker.state, clean: () => { form.dirty = false; }, haveName, tracking: () => !!tracker.state, touch: () => { form.dirty = true; }, seq: () => seq };
 addEventListener('hashchange', () => pages.locked() || route());
 addEventListener('beforeunload', e => { if (form.dirty) e.preventDefault(); });
+const visit = sync.comeBack(); if (visit) pages.cameBack(visit);
 applyColors(); await loadLang(); await pages.lockScreen(ctx); await tracker.load(); tracker.resume(); route();
 if ('serviceWorker' in navigator) {
   const had = navigator.serviceWorker.controller; let fresh = false;
