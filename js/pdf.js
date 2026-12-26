@@ -77,7 +77,7 @@ export async function buildPdf(kase, items, log) {
   }
   // fingerprints of sound and video, which cannot be printed
   const rec = items.flatMap(i => (i.media || []).map((m, k) => [mediaLabel(i, k, m), 'SHA-256 ' + m.sha256])); if (rec.length) { head(L('Geluid en video', 'Sound and video')); pairs(rec); }
-  if (lost) text(L('Sommige tekens kunnen in deze PDF niet worden getoond (\uFFFD). In het Word-verslag en in de ZIP staan ze wel.', 'Some characters cannot be shown in this PDF (\uFFFD). The Word report and the ZIP do have them.'), { size: 9, b: true });
+  if (lost) text(L('Sommige tekens kunnen in deze PDF niet worden getoond ({c}). In het Word-verslag en in de ZIP staan ze wel.', 'Some characters cannot be shown in this PDF ({c}). The Word report and the ZIP do have them.', { c: '\uFFFD' }), { size: 9, b: true });
   head(L('Logboek', 'Activity log')); text(checkText(check), { size: 8.5, b: !check.ok, col: check.ok ? SLATE : RED }); text(`${L('Zegel', 'Seal')}: ${check.seal}`, { size: 7.5, col: SLATE, gap: 2 });
   for (const e of log) { font(8); const a = wrap(`${actionName(e.action)}${e.no ? ' #' + e.no : ''}`, 66), by = wrap(e.by, 50), h = Math.max(a.length, by.length) * 3.8 + 0.6; need(h); font(8, false, SLATE); d.text(String(e.seq), X, y + 3); d.text(clean(when(e.ts)), X + 10, y + 3); font(8); d.text(a, X + 56, y + 3); d.text(by, X + 124, y + 3); y += h; }
   const N = d.getNumberOfPages(); for (let n = 1; n <= N; n++) { d.setPage(n); font(8, false, SLATE); d.text(clean(kase.ref).slice(0, 70), X, 288); d.text(`${n} / ${N}`, X + W, 288, { align: 'right' }); }
