@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Aplicația citește poziția GPS din fișier, dacă aceasta există.",
 "GPS position read from the video": "Poziție GPS citită din videoclip",
 "This video file has no GPS position in it.": "Acest fișier video nu conține o poziție GPS.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Păstrează cazurile în propriul dumneavoastră Google Drive și le preia pe alte telefoane. Totul este criptat pe telefon cu o parolă de echipă: Google nu poate citi datele.",
 "Sync now": "Sincronizare acum",
 "Last synced": "Ultima sincronizare",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Folosiți același cont Google și aceeași parolă de echipă pe toate telefoanele. Sincronizați înainte și după munca pe teren și lucrați la același caz pe un singur telefon odată.",
 "Set up the link with Google": "Configurarea conexiunii cu Google",
 "Needed once for the whole organisation. It is free.": "Este necesară o singură dată pentru întreaga organizație. Este gratuită.",
 "Open {u} and create a project.": "Deschideți {u} și creați un proiect.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Lipiți ID-ul de client mai jos. Colegii îl primesc odată cu fișierul de setări al organizației.",
 "Client ID": "ID de client",
 "This is not a Google client ID.": "Acesta nu este un ID de client Google.",
-"Team password": "Parola echipei",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Alegeți o parolă de cel puțin 10 caractere și comunicați-o colegilor. Fără ea, fișierele din Drive nu pot fi deschise, nici măcar de noi.",
-"Enter the team password that was chosen on the first phone.": "Introduceți parola echipei, aleasă pe primul telefon.",
 "Wrong password.": "Parolă greșită.",
 "Continue": "Continuare",
 "At least 10 characters.": "Cel puțin 10 caractere.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Încă incomplet în Drive: sincronizați mai întâi celălalt telefon",
 "Another phone was just busy: sync again": "Alt telefon tocmai sincroniza: sincronizați din nou",
 "Did not work": "Nu a reușit",
-"Google Drive returned an error. Try again later.": "Google Drive a returnat o eroare. Încercați din nou mai târziu."
+"Google Drive returned an error. Try again later.": "Google Drive a returnat o eroare. Încercați din nou mai târziu.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Păstrează cazurile în propriul dumneavoastră Google Drive și le preia pe alte telefoane. Totul este criptat pe telefon cu o parolă: Google nu poate citi datele.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Conectați-vă cu propriul cont Google. Pe un al doilea telefon, folosiți același cont și aceeași parolă. Sincronizați înainte și după munca pe teren și lucrați la același caz pe un singur telefon odată.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Alegeți o parolă de cel puțin 10 caractere și păstrați-o în siguranță. Fără ea, fișierele din Drive nu pot fi deschise, nici măcar de noi.",
+"Password for Drive": "Parola pentru Drive",
+"Enter the password that was chosen on the first phone.": "Introduceți parola aleasă pe primul telefon."
 }

@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Programa nuskaito GPS padėtį iš failo, jei ji ten yra.",
 "GPS position read from the video": "GPS padėtis nuskaityta iš vaizdo įrašo",
 "This video file has no GPS position in it.": "Šiame vaizdo įrašo faile nėra GPS padėties.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Saugo jūsų bylas jūsų pačių Google Drive ir atsiunčia jas į kitus telefonus. Viskas užšifruojama telefone komandos slaptažodžiu: Google negali to perskaityti.",
 "Sync now": "Sinchronizuoti dabar",
 "Last synced": "Paskutinis sinchronizavimas",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Visuose telefonuose naudokite tą pačią Google paskyrą ir tą patį komandos slaptažodį. Sinchronizuokite prieš darbą vietoje ir po jo, o su ta pačia byla vienu metu dirbkite tik viename telefone.",
 "Set up the link with Google": "Nustatyti ryšį su Google",
 "Needed once for the whole organisation. It is free.": "Reikia vieną kartą visai organizacijai. Tai nemokama.",
 "Open {u} and create a project.": "Atidarykite {u} ir sukurkite projektą.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Įklijuokite kliento ID žemiau. Kolegos jį gauna su organizacijos nustatymų failu.",
 "Client ID": "Kliento ID",
 "This is not a Google client ID.": "Tai nėra Google kliento ID.",
-"Team password": "Komandos slaptažodis",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Pasirinkite bent 10 simbolių slaptažodį ir perduokite jį kolegoms. Be jo Drive esančių failų negali atidaryti niekas, net ir mes.",
-"Enter the team password that was chosen on the first phone.": "Įveskite komandos slaptažodį, kuris buvo pasirinktas pirmajame telefone.",
 "Wrong password.": "Neteisingas slaptažodis.",
 "Continue": "Tęsti",
 "At least 10 characters.": "Bent 10 simbolių.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Drive dar yra ne viskas: pirmiausia sinchronizuokite kitą telefoną",
 "Another phone was just busy: sync again": "Kitas telefonas ką tik buvo užimtas: sinchronizuokite dar kartą",
 "Did not work": "Nepavyko",
-"Google Drive returned an error. Try again later.": "Google Drive grąžino klaidą. Bandykite dar kartą vėliau."
+"Google Drive returned an error. Try again later.": "Google Drive grąžino klaidą. Bandykite dar kartą vėliau.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Saugo jūsų bylas jūsų pačių Google Drive ir atsiunčia jas į kitus telefonus. Viskas užšifruojama telefone slaptažodžiu: Google negali to perskaityti.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Prisijunkite su savo Google paskyra. Antrame telefone naudokite tą pačią paskyrą ir tą patį slaptažodį. Sinchronizuokite prieš darbą vietoje ir po jo, o su ta pačia byla vienu metu dirbkite tik viename telefone.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Pasirinkite bent 10 simbolių slaptažodį ir saugiai jį laikykite. Be jo Drive esančių failų negali atidaryti niekas, net ir mes.",
+"Password for Drive": "Drive slaptažodis",
+"Enter the password that was chosen on the first phone.": "Įveskite slaptažodį, kuris buvo pasirinktas pirmajame telefone."
 }

@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "L’aplicació llegeix la posició GPS del fitxer, si hi consta.",
 "GPS position read from the video": "Posició GPS llegida del vídeo",
 "This video file has no GPS position in it.": "Aquest fitxer de vídeo no conté cap posició GPS.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Desa els vostres casos al vostre Google Drive i els recupera en altres telèfons. Tot es xifra al telèfon amb una contrasenya d’equip: Google no ho pot llegir.",
 "Sync now": "Sincronitza ara",
 "Last synced": "Última sincronització",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Utilitzeu el mateix compte de Google i la mateixa contrasenya d’equip a tots els telèfons. Sincronitzeu abans i després del treball de camp, i no treballeu en el mateix cas amb més d’un telèfon alhora.",
 "Set up the link with Google": "Configura l’enllaç amb Google",
 "Needed once for the whole organisation. It is free.": "Només cal fer-ho una vegada per a tota l’organització. És gratuït.",
 "Open {u} and create a project.": "Obriu {u} i creeu un projecte.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Enganxeu l’ID de client a sota. Els companys el reben amb el fitxer de configuració de l’organització.",
 "Client ID": "ID de client",
 "This is not a Google client ID.": "Això no és un ID de client de Google.",
-"Team password": "Contrasenya d’equip",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Trieu una contrasenya de 10 caràcters com a mínim i doneu-la als vostres companys. Sense aquesta contrasenya no es poden obrir els fitxers de Drive; nosaltres tampoc no podem.",
-"Enter the team password that was chosen on the first phone.": "Introduïu la contrasenya d’equip que es va triar al primer telèfon.",
 "Wrong password.": "La contrasenya no és correcta.",
 "Continue": "Continua",
 "At least 10 characters.": "Com a mínim 10 caràcters.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Encara no és complet a Drive: sincronitzeu primer l’altre telèfon",
 "Another phone was just busy: sync again": "Un altre telèfon estava sincronitzant: torneu a sincronitzar",
 "Did not work": "No ha funcionat",
-"Google Drive returned an error. Try again later.": "Google Drive ha retornat un error. Torneu-ho a provar més tard."
+"Google Drive returned an error. Try again later.": "Google Drive ha retornat un error. Torneu-ho a provar més tard.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Desa els vostres casos al vostre Google Drive i els recupera en altres telèfons. Tot es xifra al telèfon amb una contrasenya: Google no ho pot llegir.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Inicieu la sessió amb el vostre propi compte de Google. En un segon telèfon, utilitzeu el mateix compte i la mateixa contrasenya. Sincronitzeu abans i després del treball de camp, i no treballeu en el mateix cas amb més d’un telèfon alhora.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Trieu una contrasenya de 10 caràcters com a mínim i deseu-la bé. Sense aquesta contrasenya no es poden obrir els fitxers de Drive; nosaltres tampoc no podem.",
+"Password for Drive": "Contrasenya per a Drive",
+"Enter the password that was chosen on the first phone.": "Introduïu la contrasenya que es va triar al primer telèfon."
 }

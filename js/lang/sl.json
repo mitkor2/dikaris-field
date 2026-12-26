@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Aplikacija prebere položaj GPS iz datoteke, če je v njej zapisan.",
 "GPS position read from the video": "Položaj GPS je prebran iz videoposnetka",
 "This video file has no GPS position in it.": "Ta videodatoteka ne vsebuje položaja GPS.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Hrani vaše zadeve v vaši lastni shrambi Google Drive in jih prenese v druge telefone. Vse se šifrira v telefonu z geslom ekipe: Google tega ne more prebrati.",
 "Sync now": "Sinhroniziraj zdaj",
 "Last synced": "Zadnja sinhronizacija",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "V vseh telefonih uporabljajte isti račun Google in isto geslo ekipe. Sinhronizirajte pred terenskim delom in po njem, v isti zadevi pa naj se hkrati dela samo v enem telefonu.",
 "Set up the link with Google": "Nastavi povezavo z Googlom",
 "Needed once for the whole organisation. It is free.": "Potrebno samo enkrat za celotno organizacijo. Je brezplačno.",
 "Open {u} and create a project.": "Odprite {u} in ustvarite projekt.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Spodaj prilepite Client ID. Sodelavci ga dobijo z datoteko z nastavitvami organizacije.",
 "Client ID": "Client ID",
 "This is not a Google client ID.": "To ni Googlov Client ID.",
-"Team password": "Geslo ekipe",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Izberite geslo z vsaj 10 znaki in ga dajte sodelavcem. Brez njega datotek v storitvi Drive ni mogoče odpreti, tudi mi jih ne moremo.",
-"Enter the team password that was chosen on the first phone.": "Vnesite geslo ekipe, ki je bilo izbrano v prvem telefonu.",
 "Wrong password.": "Napačno geslo.",
 "Continue": "Nadaljuj",
 "At least 10 characters.": "Vsaj 10 znakov.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "V storitvi Drive še ni popolna: najprej sinhronizirajte drugi telefon",
 "Another phone was just busy: sync again": "Drug telefon je ravno sinhroniziral: sinhronizirajte znova",
 "Did not work": "Ni uspelo",
-"Google Drive returned an error. Try again later.": "Google Drive je vrnil napako. Poskusite znova pozneje."
+"Google Drive returned an error. Try again later.": "Google Drive je vrnil napako. Poskusite znova pozneje.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Hrani vaše zadeve v vaši lastni shrambi Google Drive in jih prenese v druge telefone. Vse se šifrira v telefonu z geslom: Google tega ne more prebrati.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Prijavite se s svojim računom Google. V drugem telefonu uporabite isti račun in isto geslo. Sinhronizirajte pred terenskim delom in po njem, v isti zadevi pa naj se hkrati dela samo v enem telefonu.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Izberite geslo z vsaj 10 znaki in ga skrbno hranite. Brez njega datotek v storitvi Drive ni mogoče odpreti, tudi mi jih ne moremo.",
+"Password for Drive": "Geslo za Drive",
+"Enter the password that was chosen on the first phone.": "Vnesite geslo, ki je bilo izbrano v prvem telefonu."
 }

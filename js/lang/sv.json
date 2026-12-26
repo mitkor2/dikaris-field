@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Appen läser GPS-positionen från filen, om den finns där.",
 "GPS position read from the video": "GPS-position läst från videon",
 "This video file has no GPS position in it.": "Den här videofilen innehåller ingen GPS-position.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Sparar dina ärenden i din egen Google Drive och hämtar dem på andra telefoner. Allt krypteras på telefonen med ett teamlösenord: Google kan inte läsa det.",
 "Sync now": "Synkronisera nu",
 "Last synced": "Senast synkroniserat",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Använd samma Google-konto och samma teamlösenord på alla telefoner. Synkronisera före och efter fältarbetet, och arbeta bara på en telefon i taget i samma ärende.",
 "Set up the link with Google": "Konfigurera kopplingen till Google",
 "Needed once for the whole organisation. It is free.": "Behövs bara en gång för hela organisationen. Det är gratis.",
 "Open {u} and create a project.": "Öppna {u} och skapa ett projekt.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Klistra in klient-id:t nedan. Kollegor får det med organisationens inställningsfil.",
 "Client ID": "Klient-id",
 "This is not a Google client ID.": "Detta är inte ett klient-id från Google.",
-"Team password": "Teamlösenord",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Välj ett lösenord på minst 10 tecken och ge det till dina kollegor. Utan det kan filerna på Drive inte öppnas, inte ens av oss.",
-"Enter the team password that was chosen on the first phone.": "Ange teamlösenordet som valdes på den första telefonen.",
 "Wrong password.": "Fel lösenord.",
 "Continue": "Fortsätt",
 "At least 10 characters.": "Minst 10 tecken.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Inte komplett på Drive ännu: synkronisera den andra telefonen först",
 "Another phone was just busy: sync again": "En annan telefon höll just på: synkronisera igen",
 "Did not work": "Misslyckades",
-"Google Drive returned an error. Try again later.": "Google Drive returnerade ett fel. Försök igen senare."
+"Google Drive returned an error. Try again later.": "Google Drive returnerade ett fel. Försök igen senare.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Sparar dina ärenden i din egen Google Drive och hämtar dem på andra telefoner. Allt krypteras på telefonen med ett lösenord: Google kan inte läsa det.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Logga in med ditt eget Google-konto. Använd samma konto och samma lösenord på en andra telefon. Synkronisera före och efter fältarbetet, och arbeta bara på en telefon i taget i samma ärende.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Välj ett lösenord på minst 10 tecken och förvara det säkert. Utan det kan filerna på Drive inte öppnas, inte ens av oss.",
+"Password for Drive": "Lösenord för Drive",
+"Enter the password that was chosen on the first phone.": "Ange lösenordet som valdes på den första telefonen."
 }

@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Aplikace načte polohu GPS ze souboru, pokud v něm je.",
 "GPS position read from the video": "Poloha GPS načtena z videa",
 "This video file has no GPS position in it.": "Tento videosoubor neobsahuje polohu GPS.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Ukládá vaše případy na váš vlastní Google Drive a stahuje je do dalších telefonů. Vše se šifruje v telefonu týmovým heslem: Google to nemůže přečíst.",
 "Sync now": "Synchronizovat nyní",
 "Last synced": "Poslední synchronizace",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Na všech telefonech používejte stejný účet Google a stejné týmové heslo. Synchronizujte před prací v terénu i po ní a na stejném případu pracujte vždy jen na jednom telefonu.",
 "Set up the link with Google": "Nastavit propojení s Googlem",
 "Needed once for the whole organisation. It is free.": "Stačí jednou pro celou organizaci. Je to zdarma.",
 "Open {u} and create a project.": "Otevřete {u} a vytvořte projekt.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Vložte ID klienta níže. Kolegové ho dostanou se souborem nastavení organizace.",
 "Client ID": "ID klienta",
 "This is not a Google client ID.": "Toto není ID klienta Google.",
-"Team password": "Týmové heslo",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Zvolte heslo o délce alespoň 10 znaků a předejte ho kolegům. Bez něj soubory na Drive nikdo neotevře, ani my.",
-"Enter the team password that was chosen on the first phone.": "Zadejte týmové heslo, které bylo zvoleno na prvním telefonu.",
 "Wrong password.": "Nesprávné heslo.",
 "Continue": "Pokračovat",
 "At least 10 characters.": "Alespoň 10 znaků.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Na Drive ještě není vše: nejprve synchronizujte druhý telefon",
 "Another phone was just busy: sync again": "Jiný telefon právě pracoval s Drive: synchronizujte znovu",
 "Did not work": "Nepodařilo se",
-"Google Drive returned an error. Try again later.": "Google Drive vrátil chybu. Zkuste to znovu později."
+"Google Drive returned an error. Try again later.": "Google Drive vrátil chybu. Zkuste to znovu později.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Ukládá vaše případy na váš vlastní Google Drive a stahuje je do dalších telefonů. Vše se šifruje v telefonu heslem: Google to nemůže přečíst.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Přihlaste se vlastním účtem Google. Na druhém telefonu použijte stejný účet a stejné heslo. Synchronizujte před prací v terénu i po ní a na stejném případu pracujte vždy jen na jednom telefonu.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Zvolte heslo o délce alespoň 10 znaků a dobře si ho uschovejte. Bez něj soubory na Drive nikdo neotevře, ani my.",
+"Password for Drive": "Heslo pro Drive",
+"Enter the password that was chosen on the first phone.": "Zadejte heslo, které bylo zvoleno na prvním telefonu."
 }

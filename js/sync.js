@@ -1,5 +1,5 @@
 // Sync through the user's own Google Drive, without a server of ours.
-// Everything is encrypted on the phone with the team password before it is sent; Google only sees random-looking files.
+// Everything is encrypted on the phone with the password before it is sent; Google only sees random-looking files.
 // Access is limited to files this app made (scope drive.file). Photos and recordings are sent once; the case itself after every change.
 import { L, settings } from './ui.js';
 import * as store from './store.js';
@@ -12,6 +12,8 @@ const err = c => Object.assign(new Error(c), { code: c });
 const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export const goodClient = id => /^[\w-]{10,120}\.apps\.googleusercontent\.com$/.test(id || '');
 export const clientId = () => settings.org?.drive || DRIVE_CLIENT;
+// With the ID in the app itself nobody has to set anything up.
+export const builtIn = () => !!DRIVE_CLIENT && !settings.org?.drive;
 export const home = () => new URL('./', location.href.split('#')[0]).href;
 
 // ---------- signing in: a full-page visit to Google, which also works in an installed app ----------
@@ -46,7 +48,7 @@ async function put(meta, blob, id) {
 }
 const get = async id => new Uint8Array(await (await call(`drive/v3/files/${encodeURIComponent(id)}?alt=media`)).arrayBuffer());
 
-// ---------- encryption with the team password ----------
+// ---------- encryption with the password ----------
 const derive = async (pass, salt) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, await crypto.subtle.importKey('raw', te.encode(pass.normalize('NFC').trim()), 'PBKDF2', false, ['deriveBits']), 256));
 const useKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 // The name is authenticated too, so files cannot be swapped unnoticed.
@@ -54,7 +56,7 @@ async function lockUp(key, name, data) { const iv = crypto.getRandomValues(new U
 async function openUp(key, name, u8) { if (!MAGIC.every((b, n) => u8[n] === b)) throw err('damaged'); try { return await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(8, 20), additionalData: te.encode(name) }, key, u8.subarray(20)); } catch { throw err('damaged'); } }
 const CHECK = te.encode('dikaris');
 
-// Finds or makes the folder. ask(isNew) returns the team password or null; it is only needed once per phone.
+// Finds or makes the folder. ask(isNew) returns the password or null; it is only needed once per phone.
 async function connect(ask) {
   const F = "trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='df' and value='root' }"; let [dir] = await list(F), saved = await store.getMeta('sync');
   if (dir && saved?.salt === dir.appProperties.salt) return { dir: dir.id, key: await useKey(un64(saved.raw)) };

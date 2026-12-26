@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Sovellus lukee GPS-sijainnin tiedostosta, jos se on siinä.",
 "GPS position read from the video": "GPS-sijainti luettu videosta",
 "This video file has no GPS position in it.": "Tässä videotiedostossa ei ole GPS-sijaintia.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Säilyttää tapauksesi omassa Google Drivessasi ja hakee ne muihin puhelimiin. Kaikki salataan puhelimessa tiimin salasanalla: Google ei voi lukea sisältöä.",
 "Sync now": "Synkronoi nyt",
 "Last synced": "Viimeksi synkronoitu",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Käytä kaikissa puhelimissa samaa Google-tiliä ja samaa tiimin salasanaa. Synkronoi ennen maastotyötä ja sen jälkeen, ja käsittele samaa tapausta vain yhdellä puhelimella kerrallaan.",
 "Set up the link with Google": "Määritä yhteys Googleen",
 "Needed once for the whole organisation. It is free.": "Tarvitaan vain kerran koko organisaatiolle. Se on maksutonta.",
 "Open {u} and create a project.": "Avaa {u} ja luo projekti.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Liitä asiakastunnus alle. Työtoverit saavat sen organisaation asetustiedoston mukana.",
 "Client ID": "Asiakastunnus",
 "This is not a Google client ID.": "Tämä ei ole Googlen asiakastunnus.",
-"Team password": "Tiimin salasana",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Valitse vähintään 10 merkin pituinen salasana ja anna se työtovereillesi. Ilman sitä kukaan ei voi avata Drivessa olevia tiedostoja, emme edes me.",
-"Enter the team password that was chosen on the first phone.": "Anna tiimin salasana, joka valittiin ensimmäisessä puhelimessa.",
 "Wrong password.": "Väärä salasana.",
 "Continue": "Jatka",
 "At least 10 characters.": "Vähintään 10 merkkiä.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Ei vielä kokonaan Drivessa: synkronoi ensin toinen puhelin",
 "Another phone was just busy: sync again": "Toinen puhelin oli juuri käyttämässä Drivea: synkronoi uudelleen",
 "Did not work": "Ei onnistunut",
-"Google Drive returned an error. Try again later.": "Google Drive palautti virheen. Yritä myöhemmin uudelleen."
+"Google Drive returned an error. Try again later.": "Google Drive palautti virheen. Yritä myöhemmin uudelleen.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Säilyttää tapauksesi omassa Google Drivessasi ja hakee ne muihin puhelimiin. Kaikki salataan puhelimessa salasanalla: Google ei voi lukea sisältöä.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Kirjaudu sisään omalla Google-tililläsi. Käytä toisessa puhelimessa samaa tiliä ja samaa salasanaa. Synkronoi ennen maastotyötä ja sen jälkeen, ja käsittele samaa tapausta vain yhdellä puhelimella kerrallaan.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Valitse vähintään 10 merkin pituinen salasana ja säilytä se huolellisesti. Ilman sitä kukaan ei voi avata Drivessa olevia tiedostoja, emme edes me.",
+"Password for Drive": "Driven salasana",
+"Enter the password that was chosen on the first phone.": "Anna salasana, joka valittiin ensimmäisessä puhelimessa."
 }

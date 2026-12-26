@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Aplikacioni e lexon pozicionin GPS nga skedari, nëse ndodhet aty.",
 "GPS position read from the video": "Pozicioni GPS u lexua nga videoja",
 "This video file has no GPS position in it.": "Ky skedar videoje nuk përmban pozicion GPS.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "I ruan rastet tuaja në Google Drive tuajin dhe i merr në telefona të tjerë. Gjithçka enkriptohet në telefon me një fjalëkalim ekipi: Google nuk mund ta lexojë.",
 "Sync now": "Sinkronizo tani",
 "Last synced": "Sinkronizimi i fundit",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Përdorni të njëjtën llogari Google dhe të njëjtin fjalëkalim ekipi në të gjithë telefonat. Sinkronizoni para dhe pas punës në terren dhe punoni në të njëjtin rast vetëm me një telefon njëherësh.",
 "Set up the link with Google": "Konfiguro lidhjen me Google",
 "Needed once for the whole organisation. It is free.": "Nevojitet vetëm një herë për të gjithë organizatën. Është falas.",
 "Open {u} and create a project.": "Hapni {u} dhe krijoni një projekt.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Ngjitni Client ID më poshtë. Kolegët e marrin me skedarin e cilësimeve të organizatës.",
 "Client ID": "Client ID",
 "This is not a Google client ID.": "Ky nuk është një Client ID i Google.",
-"Team password": "Fjalëkalimi i ekipit",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Zgjidhni një fjalëkalim me të paktën 10 karaktere dhe jepuani kolegëve. Pa të, skedarët në Drive nuk mund të hapen, as nga ne.",
-"Enter the team password that was chosen on the first phone.": "Shkruani fjalëkalimin e ekipit që u zgjodh në telefonin e parë.",
 "Wrong password.": "Fjalëkalim i gabuar.",
 "Continue": "Vazhdo",
 "At least 10 characters.": "Të paktën 10 karaktere.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Ende jo i plotë në Drive: sinkronizoni më parë telefonin tjetër",
 "Another phone was just busy: sync again": "Një telefon tjetër ishte i zënë: sinkronizoni përsëri",
 "Did not work": "Nuk funksionoi",
-"Google Drive returned an error. Try again later.": "Google Drive ktheu një gabim. Provoni përsëri më vonë."
+"Google Drive returned an error. Try again later.": "Google Drive ktheu një gabim. Provoni përsëri më vonë.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "I ruan rastet tuaja në Google Drive tuajin dhe i merr në telefona të tjerë. Gjithçka enkriptohet në telefon me një fjalëkalim: Google nuk mund ta lexojë.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Hyni me llogarinë tuaj Google. Në një telefon të dytë, përdorni të njëjtën llogari dhe të njëjtin fjalëkalim. Sinkronizoni para dhe pas punës në terren dhe punoni në të njëjtin rast vetëm me një telefon njëherësh.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Zgjidhni një fjalëkalim me të paktën 10 karaktere dhe ruajeni mirë. Pa të, skedarët në Drive nuk mund të hapen, as nga ne.",
+"Password for Drive": "Fjalëkalimi për Drive",
+"Enter the password that was chosen on the first phone.": "Shkruani fjalëkalimin që u zgjodh në telefonin e parë."
 }

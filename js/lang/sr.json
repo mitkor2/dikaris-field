@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Апликација чита GPS позицију из датотеке ако је у њој записана.",
 "GPS position read from the video": "GPS позиција очитана из видео-снимка",
 "This video file has no GPS position in it.": "Ова видео датотека не садржи GPS позицију.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Чува ваше случајеве на вашем сопственом Google Drive-у и преузима их на друге телефоне. Све се на телефону шифрује тимском лозинком: Google то не може да прочита.",
 "Sync now": "Синхронизуј сада",
 "Last synced": "Последња синхронизација",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "На свим телефонима користите исти Google налог и исту тимску лозинку. Синхронизујте пре и после теренског рада и нека на истом случају истовремено ради само један телефон.",
 "Set up the link with Google": "Подеси везу са Google-ом",
 "Needed once for the whole organisation. It is free.": "Потребно само једном за целу организацију. Бесплатно је.",
 "Open {u} and create a project.": "Отворите {u} и направите пројекат.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Испод налепите Client ID. Колеге га добијају уз датотеку са подешавањима организације.",
 "Client ID": "Client ID",
 "This is not a Google client ID.": "Ово није Google Client ID.",
-"Team password": "Тимска лозинка",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Изаберите лозинку од најмање 10 знакова и дајте је својим колегама. Без ње нико не може да отвори датотеке на Drive-у, па ни ми.",
-"Enter the team password that was chosen on the first phone.": "Унесите тимску лозинку која је изабрана на првом телефону.",
 "Wrong password.": "Погрешна лозинка.",
 "Continue": "Настави",
 "At least 10 characters.": "Најмање 10 знакова.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Још није комплетно на Drive-у: прво синхронизујте други телефон",
 "Another phone was just busy: sync again": "Неки други телефон је управо био заузет синхронизацијом: синхронизујте поново",
 "Did not work": "Није успело",
-"Google Drive returned an error. Try again later.": "Google Drive је вратио грешку. Покушајте поново касније."
+"Google Drive returned an error. Try again later.": "Google Drive је вратио грешку. Покушајте поново касније.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Чува ваше случајеве на вашем сопственом Google Drive-у и преузима их на друге телефоне. Све се на телефону шифрује лозинком: Google то не може да прочита.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Пријавите се сопственим Google налогом. На другом телефону користите исти налог и исту лозинку. Синхронизујте пре и после теренског рада и нека на истом случају истовремено ради само један телефон.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Изаберите лозинку од најмање 10 знакова и добро је чувајте. Без ње нико не може да отвори датотеке на Drive-у, па ни ми.",
+"Password for Drive": "Лозинка за Drive",
+"Enter the password that was chosen on the first phone.": "Унесите лозинку која је изабрана на првом телефону."
 }

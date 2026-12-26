@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Застосунок зчитує GPS-координати з файлу, якщо вони в ньому є.",
 "GPS position read from the video": "GPS-координати зчитано з відео",
 "This video file has no GPS position in it.": "У цьому відеофайлі немає GPS-координат.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Зберігає ваші справи у вашому власному Google Drive і завантажує їх на інші телефони. Усе шифрується на телефоні командним паролем: Google не може це прочитати.",
 "Sync now": "Синхронізувати",
 "Last synced": "Остання синхронізація",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Використовуйте на всіх телефонах той самий обліковий запис Google і той самий командний пароль. Синхронізуйте дані до і після польової роботи та працюйте з однією справою одночасно лише на одному телефоні.",
 "Set up the link with Google": "Налаштувати зв’язок із Google",
 "Needed once for the whole organisation. It is free.": "Потрібно один раз для всієї організації. Це безкоштовно.",
 "Open {u} and create a project.": "Відкрийте {u} і створіть проєкт.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Вставте ідентифікатор клієнта нижче. Колеги отримають його разом із файлом налаштувань організації.",
 "Client ID": "Ідентифікатор клієнта",
 "This is not a Google client ID.": "Це не ідентифікатор клієнта Google.",
-"Team password": "Командний пароль",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Придумайте пароль щонайменше з 10 символів і повідомте його колегам. Без нього файли на Drive не зможе відкрити ніхто, навіть ми.",
-"Enter the team password that was chosen on the first phone.": "Введіть командний пароль, заданий на першому телефоні.",
 "Wrong password.": "Неправильний пароль.",
 "Continue": "Далі",
 "At least 10 characters.": "Щонайменше 10 символів.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "На Drive ще не все: спочатку синхронізуйте інший телефон",
 "Another phone was just busy: sync again": "Інший телефон саме виконував синхронізацію: синхронізуйте ще раз",
 "Did not work": "Не вдалося",
-"Google Drive returned an error. Try again later.": "Google Drive повернув помилку. Спробуйте пізніше."
+"Google Drive returned an error. Try again later.": "Google Drive повернув помилку. Спробуйте пізніше.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Зберігає ваші справи у вашому власному Google Drive і завантажує їх на інші телефони. Усе шифрується на телефоні паролем: Google не може це прочитати.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Увійдіть у власний обліковий запис Google. На другому телефоні використовуйте той самий обліковий запис і той самий пароль. Синхронізуйте дані до і після польової роботи та працюйте з однією справою одночасно лише на одному телефоні.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Придумайте пароль щонайменше з 10 символів і надійно збережіть його. Без нього файли на Drive не зможе відкрити ніхто, навіть ми.",
+"Password for Drive": "Пароль для Drive",
+"Enter the password that was chosen on the first phone.": "Введіть пароль, заданий на першому телефоні."
 }

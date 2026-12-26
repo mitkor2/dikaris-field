@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Rakendus loeb GPS-asukoha failist, kui see seal olemas on.",
 "GPS position read from the video": "GPS-asukoht videost loetud",
 "This video file has no GPS position in it.": "Selles videofailis GPS-asukohta ei ole.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Hoiab teie juhtumeid teie enda Google Drive’is ja toob need teistesse telefonidesse. Kõik krüpteeritakse telefonis meeskonna parooliga: Google ei saa seda lugeda.",
 "Sync now": "Sünkrooni kohe",
 "Last synced": "Viimati sünkroonitud",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Kasutage kõigis telefonides sama Google’i kontot ja sama meeskonna parooli. Sünkroonige enne ja pärast välitööd ning töötage sama juhtumiga korraga ainult ühes telefonis.",
 "Set up the link with Google": "Google’i ühenduse seadistamine",
 "Needed once for the whole organisation. It is free.": "Vajalik üks kord kogu organisatsiooni jaoks. See on tasuta.",
 "Open {u} and create a project.": "Avage {u} ja looge projekt.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Kleepige kliendi ID allapoole. Kolleegid saavad selle organisatsiooni seadete failiga.",
 "Client ID": "Kliendi ID",
 "This is not a Google client ID.": "See ei ole Google’i kliendi ID.",
-"Team password": "Meeskonna parool",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Valige vähemalt 10 märgi pikkune parool ja andke see oma kolleegidele. Ilma selleta ei saa Drive’is olevaid faile avada keegi, ka meie mitte.",
-"Enter the team password that was chosen on the first phone.": "Sisestage meeskonna parool, mis valiti esimeses telefonis.",
 "Wrong password.": "Vale parool.",
 "Continue": "Jätka",
 "At least 10 characters.": "Vähemalt 10 märki.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Drive’is pole veel kõik olemas: sünkroonige enne teine telefon",
 "Another phone was just busy: sync again": "Teine telefon oli parajasti ametis: sünkroonige uuesti",
 "Did not work": "Ei õnnestunud",
-"Google Drive returned an error. Try again later.": "Google Drive tagastas vea. Proovige hiljem uuesti."
+"Google Drive returned an error. Try again later.": "Google Drive tagastas vea. Proovige hiljem uuesti.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Hoiab teie juhtumeid teie enda Google Drive’is ja toob need teistesse telefonidesse. Kõik krüpteeritakse telefonis parooliga: Google ei saa seda lugeda.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Logige sisse oma Google’i kontoga. Teises telefonis kasutage sama kontot ja sama parooli. Sünkroonige enne ja pärast välitööd ning töötage sama juhtumiga korraga ainult ühes telefonis.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Valige vähemalt 10 märgi pikkune parool ja hoidke seda hoolikalt. Ilma selleta ei saa Drive’is olevaid faile avada keegi, ka meie mitte.",
+"Password for Drive": "Drive’i parool",
+"Enter the password that was chosen on the first phone.": "Sisestage parool, mis valiti esimeses telefonis."
 }

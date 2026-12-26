@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Uygulama, dosyada varsa GPS konumunu okur.",
 "GPS position read from the video": "GPS konumu videodan okundu",
 "This video file has no GPS position in it.": "Bu video dosyasında GPS konumu yok.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Vakalarınızı kendi Google Drive’ınızda saklar ve diğer telefonlara indirir. Her şey telefonda bir ekip şifresiyle şifrelenir: Google bunları okuyamaz.",
 "Sync now": "Şimdi eşitle",
 "Last synced": "Son eşitleme",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Tüm telefonlarda aynı Google hesabını ve aynı ekip şifresini kullanın. Saha çalışmasından önce ve sonra eşitleyin; aynı vakada aynı anda yalnızca bir telefonla çalışın.",
 "Set up the link with Google": "Google bağlantısını kur",
 "Needed once for the whole organisation. It is free.": "Tüm kurum için bir kez yapılması yeterlidir. Ücretsizdir.",
 "Open {u} and create a project.": "{u} adresini açın ve bir proje oluşturun.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "İstemci kimliğini aşağıya yapıştırın. Meslektaşlarınız bunu kurumun ayar dosyasıyla alır.",
 "Client ID": "İstemci kimliği",
 "This is not a Google client ID.": "Bu bir Google istemci kimliği değil.",
-"Team password": "Ekip şifresi",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "En az 10 karakterli bir şifre seçin ve meslektaşlarınıza verin. Bu şifre olmadan Drive’daki dosyalar açılamaz; biz de açamayız.",
-"Enter the team password that was chosen on the first phone.": "İlk telefonda seçilen ekip şifresini girin.",
 "Wrong password.": "Şifre yanlış.",
 "Continue": "Devam",
 "At least 10 characters.": "En az 10 karakter.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Drive’da henüz tamamlanmadı: önce diğer telefonu eşitleyin",
 "Another phone was just busy: sync again": "Başka bir telefon o sırada işlem yapıyordu: yeniden eşitleyin",
 "Did not work": "Başarısız oldu",
-"Google Drive returned an error. Try again later.": "Google Drive bir hata döndürdü. Daha sonra yeniden deneyin."
+"Google Drive returned an error. Try again later.": "Google Drive bir hata döndürdü. Daha sonra yeniden deneyin.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Vakalarınızı kendi Google Drive’ınızda saklar ve diğer telefonlara indirir. Her şey telefonda bir şifreyle şifrelenir: Google bunları okuyamaz.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Kendi Google hesabınızla oturum açın. İkinci bir telefonda aynı hesabı ve aynı şifreyi kullanın. Saha çalışmasından önce ve sonra eşitleyin; aynı vakada aynı anda yalnızca bir telefonla çalışın.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "En az 10 karakterli bir şifre seçin ve güvenli bir yerde saklayın. Bu şifre olmadan Drive’daki dosyalar açılamaz; biz de açamayız.",
+"Password for Drive": "Drive şifresi",
+"Enter the password that was chosen on the first phone.": "İlk telefonda seçilen şifreyi girin."
 }

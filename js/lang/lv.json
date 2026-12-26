@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Lietotne nolasa GPS pozīciju no faila, ja tā tajā ir.",
 "GPS position read from the video": "GPS pozīcija nolasīta no video",
 "This video file has no GPS position in it.": "Šajā video failā nav GPS pozīcijas.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Glabā jūsu lietas jūsu pašu Google Drive un ielādē tās citos tālruņos. Viss tiek šifrēts tālrunī ar komandas paroli: Google to nevar izlasīt.",
 "Sync now": "Sinhronizēt tūlīt",
 "Last synced": "Pēdējā sinhronizācija",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Visos tālruņos izmantojiet vienu un to pašu Google kontu un vienu un to pašu komandas paroli. Sinhronizējiet pirms un pēc darba uz vietas un ar vienu lietu vienlaikus strādājiet tikai vienā tālrunī.",
 "Set up the link with Google": "Iestatīt savienojumu ar Google",
 "Needed once for the whole organisation. It is free.": "Jāveic vienreiz visai organizācijai. Tas ir bez maksas.",
 "Open {u} and create a project.": "Atveriet {u} un izveidojiet projektu.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Ielīmējiet klienta ID zemāk. Kolēģi to saņem kopā ar organizācijas iestatījumu failu.",
 "Client ID": "Klienta ID",
 "This is not a Google client ID.": "Šis nav Google klienta ID.",
-"Team password": "Komandas parole",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Izvēlieties vismaz 10 rakstzīmes garu paroli un iedodiet to kolēģiem. Bez tās Drive esošos failus nevar atvērt neviens, arī mēs ne.",
-"Enter the team password that was chosen on the first phone.": "Ievadiet komandas paroli, kas tika izvēlēta pirmajā tālrunī.",
 "Wrong password.": "Nepareiza parole.",
 "Continue": "Turpināt",
 "At least 10 characters.": "Vismaz 10 rakstzīmes.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Drive vēl nav pilnīga: vispirms sinhronizējiet otru tālruni",
 "Another phone was just busy: sync again": "Cits tālrunis tikko bija aizņemts: sinhronizējiet vēlreiz",
 "Did not work": "Neizdevās",
-"Google Drive returned an error. Try again later.": "Google Drive atgrieza kļūdu. Vēlāk mēģiniet vēlreiz."
+"Google Drive returned an error. Try again later.": "Google Drive atgrieza kļūdu. Vēlāk mēģiniet vēlreiz.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Glabā jūsu lietas jūsu pašu Google Drive un ielādē tās citos tālruņos. Viss tiek šifrēts tālrunī ar paroli: Google to nevar izlasīt.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Pierakstieties ar savu Google kontu. Otrā tālrunī izmantojiet to pašu kontu un to pašu paroli. Sinhronizējiet pirms un pēc darba uz vietas un ar vienu lietu vienlaikus strādājiet tikai vienā tālrunī.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Izvēlieties vismaz 10 rakstzīmes garu paroli un glabājiet to drošībā. Bez tās Drive esošos failus nevar atvērt neviens, arī mēs ne.",
+"Password for Drive": "Drive parole",
+"Enter the password that was chosen on the first phone.": "Ievadiet paroli, kas tika izvēlēta pirmajā tālrunī."
 }

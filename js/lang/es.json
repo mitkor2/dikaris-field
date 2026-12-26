@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "La aplicación lee la posición GPS del archivo, si figura en él.",
 "GPS position read from the video": "Posición GPS leída del vídeo",
 "This video file has no GPS position in it.": "Este archivo de vídeo no contiene ninguna posición GPS.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Guarda sus casos en su propio Google Drive y los descarga en otros teléfonos. Todo se cifra en el teléfono con una contraseña de equipo: Google no puede leerlo.",
 "Sync now": "Sincronizar ahora",
 "Last synced": "Última sincronización",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Use la misma cuenta de Google y la misma contraseña de equipo en todos los teléfonos. Sincronice antes y después del trabajo de campo, y trabaje en un mismo caso con un solo teléfono a la vez.",
 "Set up the link with Google": "Configurar la conexión con Google",
 "Needed once for the whole organisation. It is free.": "Solo hace falta una vez para toda la organización. Es gratis.",
 "Open {u} and create a project.": "Abra {u} y cree un proyecto.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Pegue el ID de cliente aquí abajo. El resto del equipo lo recibe con el archivo de ajustes de la organización.",
 "Client ID": "ID de cliente",
 "This is not a Google client ID.": "Este no es un ID de cliente de Google.",
-"Team password": "Contraseña de equipo",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Elija una contraseña de al menos 10 caracteres y désela a su equipo. Sin ella nadie puede abrir los archivos de Drive, ni siquiera nosotros.",
-"Enter the team password that was chosen on the first phone.": "Introduzca la contraseña de equipo que se eligió en el primer teléfono.",
 "Wrong password.": "Contraseña incorrecta.",
 "Continue": "Continuar",
 "At least 10 characters.": "Al menos 10 caracteres.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Todavía no está completo en Drive: sincronice antes el otro teléfono",
 "Another phone was just busy: sync again": "Otro teléfono estaba sincronizando en ese momento: sincronice de nuevo",
 "Did not work": "No se ha podido completar",
-"Google Drive returned an error. Try again later.": "Google Drive ha devuelto un error. Inténtelo de nuevo más tarde."
+"Google Drive returned an error. Try again later.": "Google Drive ha devuelto un error. Inténtelo de nuevo más tarde.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Guarda sus casos en su propio Google Drive y los descarga en otros teléfonos. Todo se cifra en el teléfono con una contraseña: Google no puede leerlo.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Inicie sesión con su propia cuenta de Google. En un segundo teléfono, use la misma cuenta y la misma contraseña. Sincronice antes y después del trabajo de campo, y trabaje en un mismo caso con un solo teléfono a la vez.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Elija una contraseña de al menos 10 caracteres y guárdela bien. Sin ella nadie puede abrir los archivos de Drive, ni siquiera nosotros.",
+"Password for Drive": "Contraseña para Drive",
+"Enter the password that was chosen on the first phone.": "Introduzca la contraseña que se eligió en el primer teléfono."
 }

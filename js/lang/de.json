@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Die App liest die GPS-Position aus der Datei, sofern sie darin enthalten ist.",
 "GPS position read from the video": "GPS-Position aus dem Video gelesen",
 "This video file has no GPS position in it.": "Diese Videodatei enthält keine GPS-Position.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Speichert Ihre Fälle in Ihrem eigenen Google Drive und ruft sie auf anderen Telefonen ab. Alles wird auf dem Telefon mit einem Teampasswort verschlüsselt: Google kann es nicht lesen.",
 "Sync now": "Jetzt synchronisieren",
 "Last synced": "Zuletzt synchronisiert",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Verwenden Sie auf allen Telefonen dasselbe Google-Konto und dasselbe Teampasswort. Synchronisieren Sie vor und nach dem Einsatz im Gelände und bearbeiten Sie denselben Fall immer nur auf einem Telefon gleichzeitig.",
 "Set up the link with Google": "Verbindung mit Google einrichten",
 "Needed once for the whole organisation. It is free.": "Einmal für die ganze Organisation nötig. Es ist kostenlos.",
 "Open {u} and create a project.": "Öffnen Sie {u} und erstellen Sie ein Projekt.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Fügen Sie die Client-ID unten ein. Ihr Team erhält sie mit der Einstellungsdatei der Organisation.",
 "Client ID": "Client-ID",
 "This is not a Google client ID.": "Dies ist keine Client-ID von Google.",
-"Team password": "Teampasswort",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Wählen Sie ein Passwort mit mindestens 10 Zeichen und geben Sie es an Ihr Team weiter. Ohne dieses Passwort können die Dateien auf Drive nicht geöffnet werden, auch nicht von uns.",
-"Enter the team password that was chosen on the first phone.": "Geben Sie das Teampasswort ein, das auf dem ersten Telefon gewählt wurde.",
 "Wrong password.": "Falsches Passwort.",
 "Continue": "Weiter",
 "At least 10 characters.": "Mindestens 10 Zeichen.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Noch nicht vollständig auf Drive: Synchronisieren Sie zuerst das andere Telefon",
 "Another phone was just busy: sync again": "Ein anderes Telefon war gerade beschäftigt: Synchronisieren Sie erneut",
 "Did not work": "Nicht gelungen",
-"Google Drive returned an error. Try again later.": "Google Drive hat einen Fehler gemeldet. Versuchen Sie es später erneut."
+"Google Drive returned an error. Try again later.": "Google Drive hat einen Fehler gemeldet. Versuchen Sie es später erneut.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Speichert Ihre Fälle in Ihrem eigenen Google Drive und ruft sie auf anderen Telefonen ab. Alles wird auf dem Telefon mit einem Passwort verschlüsselt: Google kann es nicht lesen.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Melden Sie sich mit Ihrem eigenen Google-Konto an. Verwenden Sie auf einem zweiten Telefon dasselbe Konto und dasselbe Passwort. Synchronisieren Sie vor und nach dem Einsatz im Gelände und bearbeiten Sie denselben Fall immer nur auf einem Telefon gleichzeitig.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Wählen Sie ein Passwort mit mindestens 10 Zeichen und bewahren Sie es gut auf. Ohne dieses Passwort können die Dateien auf Drive nicht geöffnet werden, auch nicht von uns.",
+"Password for Drive": "Passwort für Drive",
+"Enter the password that was chosen on the first phone.": "Geben Sie das Passwort ein, das auf dem ersten Telefon gewählt wurde."
 }

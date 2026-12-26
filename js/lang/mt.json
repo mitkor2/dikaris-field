@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "L-app taqra l-pożizzjoni tal-GPS mill-fajl, jekk tkun fih.",
 "GPS position read from the video": "Il-pożizzjoni tal-GPS inqrat mill-vidjo",
 "This video file has no GPS position in it.": "Dan il-fajl tal-vidjo ma fihx pożizzjoni tal-GPS.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Iżżomm il-każijiet tiegħek fil-Google Drive tiegħek stess u ġġibhom fuq telefowns oħra. Kollox jiġi kkriptat fuq it-telefown b’password tat-tim: Google ma jistax jaqrah.",
 "Sync now": "Issinkronizza issa",
 "Last synced": "L-aħħar sinkronizzazzjoni",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Uża l-istess kont ta’ Google u l-istess password tat-tim fuq it-telefowns kollha. Issinkronizza qabel u wara x-xogħol fuq il-post, u aħdem fuq l-istess każ b’telefown wieħed biss kull darba.",
 "Set up the link with Google": "Issettja l-konnessjoni ma’ Google",
 "Needed once for the whole organisation. It is free.": "Meħtieġ darba biss għall-organizzazzjoni kollha. Huwa b’xejn.",
 "Open {u} and create a project.": "Iftaħ {u} u oħloq proġett.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Ippejstja l-Client ID hawn taħt. Il-kollegi jirċevuh mal-fajl tas-settings tal-organizzazzjoni.",
 "Client ID": "Client ID",
 "This is not a Google client ID.": "Dan mhuwiex Client ID ta’ Google.",
-"Team password": "Password tat-tim",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Agħżel password ta’ mill-inqas 10 karattri u agħtiha lill-kollegi tiegħek. Mingħajrha l-fajls fuq Drive ma jistgħux jinfetħu, lanqas minna.",
-"Enter the team password that was chosen on the first phone.": "Daħħal il-password tat-tim li ntgħażlet fuq l-ewwel telefown.",
 "Wrong password.": "Password ħażina.",
 "Continue": "Kompli",
 "At least 10 characters.": "Mill-inqas 10 karattri.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Għadu mhux komplut fuq Drive: l-ewwel issinkronizza t-telefown l-ieħor",
 "Another phone was just busy: sync again": "Telefown ieħor kien għadu qed jaħdem: erġa’ ssinkronizza",
 "Did not work": "Ma rnexxiex",
-"Google Drive returned an error. Try again later.": "Google Drive ta żball. Erġa’ pprova aktar tard."
+"Google Drive returned an error. Try again later.": "Google Drive ta żball. Erġa’ pprova aktar tard.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Iżżomm il-każijiet tiegħek fil-Google Drive tiegħek stess u ġġibhom fuq telefowns oħra. Kollox jiġi kkriptat fuq it-telefown b’password: Google ma jistax jaqrah.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Idħol bil-kont ta’ Google tiegħek stess. Fuq it-tieni telefown, uża l-istess kont u l-istess password. Issinkronizza qabel u wara x-xogħol fuq il-post, u aħdem fuq l-istess każ b’telefown wieħed biss kull darba.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Agħżel password ta’ mill-inqas 10 karattri u żommha f’post sigur. Mingħajrha l-fajls fuq Drive ma jistgħux jinfetħu, lanqas minna.",
+"Password for Drive": "Password għal Drive",
+"Enter the password that was chosen on the first phone.": "Daħħal il-password li ntgħażlet fuq l-ewwel telefown."
 }

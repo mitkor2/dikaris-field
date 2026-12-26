@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Η εφαρμογή διαβάζει τη θέση GPS από το αρχείο, αν υπάρχει σε αυτό.",
 "GPS position read from the video": "Η θέση GPS διαβάστηκε από το βίντεο",
 "This video file has no GPS position in it.": "Αυτό το αρχείο βίντεο δεν περιέχει θέση GPS.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Αποθηκεύει τις υποθέσεις σας στο δικό σας Google Drive και τις μεταφέρει σε άλλα τηλέφωνα. Όλα κρυπτογραφούνται στο τηλέφωνο με έναν κωδικό ομάδας: η Google δεν μπορεί να τα διαβάσει.",
 "Sync now": "Συγχρονισμός τώρα",
 "Last synced": "Τελευταίος συγχρονισμός",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Χρησιμοποιήστε τον ίδιο λογαριασμό Google και τον ίδιο κωδικό ομάδας σε όλα τα τηλέφωνα. Κάντε συγχρονισμό πριν και μετά την εργασία πεδίου και δουλεύετε στην ίδια υπόθεση με ένα τηλέφωνο κάθε φορά.",
 "Set up the link with Google": "Ρύθμιση της σύνδεσης με την Google",
 "Needed once for the whole organisation. It is free.": "Χρειάζεται μία φορά για όλο τον οργανισμό. Είναι δωρεάν.",
 "Open {u} and create a project.": "Ανοίξτε το {u} και δημιουργήστε ένα έργο.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Επικολλήστε το Client ID παρακάτω. Οι συνάδελφοι το λαμβάνουν με το αρχείο ρυθμίσεων του οργανισμού.",
 "Client ID": "Client ID",
 "This is not a Google client ID.": "Αυτό δεν είναι Client ID της Google.",
-"Team password": "Κωδικός ομάδας",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Επιλέξτε έναν κωδικό με τουλάχιστον 10 χαρακτήρες και δώστε τον στους συναδέλφους σας. Χωρίς αυτόν, τα αρχεία στο Drive δεν μπορούν να ανοιχτούν, ούτε από εμάς.",
-"Enter the team password that was chosen on the first phone.": "Εισαγάγετε τον κωδικό ομάδας που ορίστηκε στο πρώτο τηλέφωνο.",
 "Wrong password.": "Λάθος κωδικός.",
 "Continue": "Συνέχεια",
 "At least 10 characters.": "Τουλάχιστον 10 χαρακτήρες.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Δεν έχει ανέβει ακόμη ολόκληρη στο Drive: συγχρονίστε πρώτα το άλλο τηλέφωνο",
 "Another phone was just busy: sync again": "Κάποιο άλλο τηλέφωνο συγχρόνιζε μόλις τώρα: συγχρονίστε ξανά",
 "Did not work": "Δεν ολοκληρώθηκε",
-"Google Drive returned an error. Try again later.": "Το Google Drive επέστρεψε σφάλμα. Δοκιμάστε ξανά αργότερα."
+"Google Drive returned an error. Try again later.": "Το Google Drive επέστρεψε σφάλμα. Δοκιμάστε ξανά αργότερα.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Αποθηκεύει τις υποθέσεις σας στο δικό σας Google Drive και τις μεταφέρει σε άλλα τηλέφωνα. Όλα κρυπτογραφούνται στο τηλέφωνο με έναν κωδικό: η Google δεν μπορεί να τα διαβάσει.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Συνδεθείτε με τον δικό σας λογαριασμό Google. Σε δεύτερο τηλέφωνο χρησιμοποιήστε τον ίδιο λογαριασμό και τον ίδιο κωδικό. Κάντε συγχρονισμό πριν και μετά την εργασία πεδίου και δουλεύετε στην ίδια υπόθεση με ένα τηλέφωνο κάθε φορά.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Επιλέξτε έναν κωδικό με τουλάχιστον 10 χαρακτήρες και φυλάξτε τον καλά. Χωρίς αυτόν, τα αρχεία στο Drive δεν μπορούν να ανοιχτούν, ούτε από εμάς.",
+"Password for Drive": "Κωδικός για το Drive",
+"Enter the password that was chosen on the first phone.": "Εισαγάγετε τον κωδικό που ορίστηκε στο πρώτο τηλέφωνο."
 }

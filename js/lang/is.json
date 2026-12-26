@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Forritið les GPS-staðsetninguna úr skránni, ef hún er þar.",
 "GPS position read from the video": "GPS-staðsetning lesin úr myndskeiðinu",
 "This video file has no GPS position in it.": "Engin GPS-staðsetning er í þessari myndskeiðsskrá.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Geymir málin þín á þínu eigin Google Drive og sækir þau í aðra síma. Allt er dulkóðað í símanum með lykilorði teymisins: Google getur ekki lesið það.",
 "Sync now": "Samstilla núna",
 "Last synced": "Síðast samstillt",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Notaðu sama Google-reikning og sama lykilorð teymis í öllum símum. Samstilltu fyrir og eftir vettvangsvinnu og láttu aðeins einn síma í einu vinna í sama máli.",
 "Set up the link with Google": "Setja upp tengingu við Google",
 "Needed once for the whole organisation. It is free.": "Þarf aðeins að gera einu sinni fyrir alla stofnunina. Það er ókeypis.",
 "Open {u} and create a project.": "Opnaðu {u} og búðu til verkefni.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Límdu Client ID hér fyrir neðan. Samstarfsfólk fær það með stillingaskrá stofnunarinnar.",
 "Client ID": "Client ID",
 "This is not a Google client ID.": "Þetta er ekki Client ID frá Google.",
-"Team password": "Lykilorð teymis",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Veldu lykilorð með minnst 10 stöfum og láttu samstarfsfólk þitt fá það. Án þess er ekki hægt að opna skrárnar á Drive, ekki einu sinni fyrir okkur.",
-"Enter the team password that was chosen on the first phone.": "Sláðu inn lykilorð teymisins sem var valið í fyrsta símanum.",
 "Wrong password.": "Rangt lykilorð.",
 "Continue": "Halda áfram",
 "At least 10 characters.": "Minnst 10 stafir.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Ekki enn heilt á Drive: samstilltu hinn símann fyrst",
 "Another phone was just busy: sync again": "Annar sími var einmitt að samstilla: samstilltu aftur",
 "Did not work": "Tókst ekki",
-"Google Drive returned an error. Try again later.": "Google Drive skilaði villu. Reyndu aftur síðar."
+"Google Drive returned an error. Try again later.": "Google Drive skilaði villu. Reyndu aftur síðar.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Geymir málin þín á þínu eigin Google Drive og sækir þau í aðra síma. Allt er dulkóðað í símanum með lykilorði: Google getur ekki lesið það.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Skráðu þig inn með þínum eigin Google-reikningi. Notaðu sama reikning og sama lykilorð í öðrum síma. Samstilltu fyrir og eftir vettvangsvinnu og láttu aðeins einn síma í einu vinna í sama máli.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Veldu lykilorð með minnst 10 stöfum og geymdu það vel. Án þess er ekki hægt að opna skrárnar á Drive, ekki einu sinni fyrir okkur.",
+"Password for Drive": "Lykilorð fyrir Drive",
+"Enter the password that was chosen on the first phone.": "Sláðu inn lykilorðið sem var valið í fyrsta símanum."
 }

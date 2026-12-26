@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Léann an aip an suíomh GPS ón gcomhad, má tá sé ann.",
 "GPS position read from the video": "Léadh an suíomh GPS ón bhfíseán",
 "This video file has no GPS position in it.": "Níl aon suíomh GPS sa chomhad físe seo.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Coinníonn sé do chásanna i do Google Drive féin agus faigheann sé ar fhóin eile iad. Criptítear gach rud ar an bhfón le pasfhocal foirne: ní féidir le Google é a léamh.",
 "Sync now": "Sioncronaigh anois",
 "Last synced": "Sioncronaithe go deireanach",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Úsáid an cuntas Google céanna agus an pasfhocal foirne céanna ar gach fón. Sioncronaigh roimh an obair allamuigh agus ina diaidh, agus ná hoibrigh ar an gcás céanna ach ar fhón amháin ag an am.",
 "Set up the link with Google": "Socraigh an nasc le Google",
 "Needed once for the whole organisation. It is free.": "Ní gá é a dhéanamh ach uair amháin don eagraíocht ar fad. Tá sé saor in aisce.",
 "Open {u} and create a project.": "Oscail {u} agus cruthaigh tionscadal.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Greamaigh an Client ID thíos. Faigheann comhghleacaithe é le comhad socruithe na heagraíochta.",
 "Client ID": "Client ID",
 "This is not a Google client ID.": "Ní Client ID de chuid Google é seo.",
-"Team password": "Pasfhocal foirne",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Roghnaigh pasfhocal ina bhfuil 10 gcarachtar ar a laghad agus tabhair do do chomhghleacaithe é. Gan é ní féidir na comhaid ar Drive a oscailt, fiú amháin linne.",
-"Enter the team password that was chosen on the first phone.": "Cuir isteach an pasfhocal foirne a roghnaíodh ar an gcéad fhón.",
 "Wrong password.": "Pasfhocal mícheart.",
 "Continue": "Ar aghaidh",
 "At least 10 characters.": "10 gcarachtar ar a laghad.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Níl sé iomlán ar Drive fós: sioncronaigh an fón eile ar dtús",
 "Another phone was just busy: sync again": "Bhí fón eile i mbun oibre díreach ansin: sioncronaigh arís",
 "Did not work": "Níor éirigh leis",
-"Google Drive returned an error. Try again later.": "Thug Google Drive earráid. Bain triail eile as ar ball."
+"Google Drive returned an error. Try again later.": "Thug Google Drive earráid. Bain triail eile as ar ball.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Coinníonn sé do chásanna i do Google Drive féin agus faigheann sé ar fhóin eile iad. Criptítear gach rud ar an bhfón le pasfhocal: ní féidir le Google é a léamh.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Sínigh isteach le do chuntas Google féin. Ar an dara fón, úsáid an cuntas céanna agus an pasfhocal céanna. Sioncronaigh roimh an obair allamuigh agus ina diaidh, agus ná hoibrigh ar an gcás céanna ach ar fhón amháin ag an am.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Roghnaigh pasfhocal ina bhfuil 10 gcarachtar ar a laghad agus coinnigh slán é. Gan é ní féidir na comhaid ar Drive a oscailt, fiú amháin linne.",
+"Password for Drive": "Pasfhocal do Drive",
+"Enter the password that was chosen on the first phone.": "Cuir isteach an pasfhocal a roghnaíodh ar an gcéad fhón."
 }

@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Праграма счытвае GPS-каардынаты з файла, калі яны ў ім ёсць.",
 "GPS position read from the video": "GPS-каардынаты счытаны з відэа",
 "This video file has no GPS position in it.": "У гэтым відэафайле няма GPS-каардынат.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Захоўвае вашы справы ў вашым уласным Google Drive і спампоўвае іх на іншыя тэлефоны. Усё шыфруецца на тэлефоне камандным паролем: Google не можа гэта прачытаць.",
 "Sync now": "Сінхранізаваць",
 "Last synced": "Апошняя сінхранізацыя",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Выкарыстоўвайце на ўсіх тэлефонах адзін і той жа ўліковы запіс Google і адзін і той жа камандны пароль. Сінхранізуйце даныя да і пасля палявой работы і працуйце з адной справай адначасова толькі на адным тэлефоне.",
 "Set up the link with Google": "Наладзіць сувязь з Google",
 "Needed once for the whole organisation. It is free.": "Патрэбна адзін раз для ўсёй арганізацыі. Гэта бясплатна.",
 "Open {u} and create a project.": "Адкрыйце {u} і стварыце праект.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Устаўце Client ID ніжэй. Калегі атрымаюць яго разам з файлам налад арганізацыі.",
 "Client ID": "Client ID",
 "This is not a Google client ID.": "Гэта не Client ID ад Google.",
-"Team password": "Камандны пароль",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Прыдумайце пароль не карацейшы за 10 сімвалаў і паведаміце яго калегам. Без яго файлы на Drive не зможа адкрыць ніхто, нават мы.",
-"Enter the team password that was chosen on the first phone.": "Увядзіце камандны пароль, зададзены на першым тэлефоне.",
 "Wrong password.": "Няправільны пароль.",
 "Continue": "Далей",
 "At least 10 characters.": "Не менш за 10 сімвалаў.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "На Drive яшчэ не ўсё: спачатку сінхранізуйце іншы тэлефон",
 "Another phone was just busy: sync again": "Іншы тэлефон якраз выконваў сінхранізацыю: сінхранізуйце яшчэ раз",
 "Did not work": "Не ўдалося",
-"Google Drive returned an error. Try again later.": "Google Drive вярнуў памылку. Паспрабуйце пазней."
+"Google Drive returned an error. Try again later.": "Google Drive вярнуў памылку. Паспрабуйце пазней.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Захоўвае вашы справы ў вашым уласным Google Drive і спампоўвае іх на іншыя тэлефоны. Усё шыфруецца на тэлефоне паролем: Google не можа гэта прачытаць.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Увайдзіце ў свой уласны ўліковы запіс Google. На другім тэлефоне выкарыстоўвайце той жа ўліковы запіс і той жа пароль. Сінхранізуйце даныя да і пасля палявой работы і працуйце з адной справай адначасова толькі на адным тэлефоне.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Прыдумайце пароль не карацейшы за 10 сімвалаў і надзейна захоўвайце яго. Без яго файлы на Drive не зможа адкрыць ніхто, нават мы.",
+"Password for Drive": "Пароль для Drive",
+"Enter the password that was chosen on the first phone.": "Увядзіце пароль, зададзены на першым тэлефоне."
 }

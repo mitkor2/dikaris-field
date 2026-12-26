@@ -12,9 +12,9 @@ The protocols in `js/protocols.js` and the report templates are drafts. A forens
 
 ## Sync with Google Drive
 
-`js/sync.js` keeps cases in the user's own Drive. Every file is encrypted on the phone (AES-GCM, key from the team password with PBKDF2, 600,000 rounds). The app only asks for the scope `drive.file`, so it sees nothing but its own files. All phones use the same Google account and the same team password. Sync runs when someone presses the button, not in the background.
+`js/sync.js` keeps cases in the user's own Drive. Every file is encrypted on the phone (AES-GCM, key from a password the user chooses with PBKDF2, 600,000 rounds). The app only asks for the scope `drive.file`, so it sees nothing but its own files. Everyone signs in with their own Google account and so sees only their own cases; on a second phone they use the same account and the same password. Phones only share cases when they use one shared account. Sync runs when someone presses the button, not in the background.
 
-One person sets it up once, free of charge:
+The client ID is in `DRIVE_CLIENT` in `js/config.js`, so users have nothing to set up. A copy of the app at another address needs its own, free of charge:
 
 1. Create a project at console.cloud.google.com and enable the **Google Drive API**.
 2. Under **Google Auth Platform**, fill in the consent screen (audience: external) and publish the app. `drive.file` is not a sensitive scope.

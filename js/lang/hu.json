@@ -589,10 +589,8 @@
 "The app reads the GPS position from the file, if it is in there.": "Az alkalmazás kiolvassa a GPS-pozíciót a fájlból, ha az tartalmazza.",
 "GPS position read from the video": "GPS-pozíció kiolvasva a videóból",
 "This video file has no GPS position in it.": "Ez a videófájl nem tartalmaz GPS-pozíciót.",
-"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a team password: Google cannot read it.": "Az ügyeit a saját Google Drive-ján tárolja, és más telefonokra is letölti őket. Minden adatot a telefon titkosít egy csapatjelszóval: a Google nem tudja elolvasni.",
 "Sync now": "Szinkronizálás most",
 "Last synced": "Utolsó szinkronizálás",
-"Use the same Google account and the same team password on all phones. Sync before and after field work, and let one phone at a time work in the same case.": "Minden telefonon ugyanazt a Google-fiókot és ugyanazt a csapatjelszót használja. Szinkronizáljon a terepmunka előtt és után, és egy ügyön egyszerre csak egy telefonon dolgozzanak.",
 "Set up the link with Google": "A Google-kapcsolat beállítása",
 "Needed once for the whole organisation. It is free.": "Az egész szervezetnek csak egyszer kell elvégeznie. Ingyenes.",
 "Open {u} and create a project.": "Nyissa meg ezt: {u}, és hozzon létre egy projektet.",
@@ -602,9 +600,6 @@
 "Paste the client ID below. Colleagues get it with the settings file of the organisation.": "Illessze be alább az ügyfél-azonosítót. A kollégák a szervezet beállításfájljával kapják meg.",
 "Client ID": "Ügyfél-azonosító (Client ID)",
 "This is not a Google client ID.": "Ez nem Google-ügyfél-azonosító.",
-"Team password": "Csapatjelszó",
-"Choose a password of at least 10 characters and give it to your colleagues. Without it the files on Drive cannot be opened, not even by us.": "Válasszon egy legalább 10 karakteres jelszót, és adja meg a kollégáinak. Enélkül a Drive-on lévő fájlokat senki sem tudja megnyitni, mi sem.",
-"Enter the team password that was chosen on the first phone.": "Írja be az első telefonon választott csapatjelszót.",
 "Wrong password.": "Hibás jelszó.",
 "Continue": "Tovább",
 "At least 10 characters.": "Legalább 10 karakter.",
@@ -636,5 +631,10 @@
 "Not complete on Drive yet: sync the other phone first": "Még nem teljes a Drive-on: előbb szinkronizálja a másik telefont",
 "Another phone was just busy: sync again": "Egy másik telefon éppen dolgozott: szinkronizáljon újra",
 "Did not work": "Nem sikerült",
-"Google Drive returned an error. Try again later.": "A Google Drive hibát jelzett. Próbálja újra később."
+"Google Drive returned an error. Try again later.": "A Google Drive hibát jelzett. Próbálja újra később.",
+"Keeps your cases in your own Google Drive and fetches them on other phones. Everything is encrypted on the phone with a password: Google cannot read it.": "Az ügyeit a saját Google Drive-ján tárolja, és más telefonokra is letölti őket. Minden adatot a telefon titkosít egy jelszóval: a Google nem tudja elolvasni.",
+"Sign in with your own Google account. On a second phone, use the same account and the same password. Sync before and after field work, and let one phone at a time work in the same case.": "Jelentkezzen be a saját Google-fiókjával. A második telefonon ugyanazt a fiókot és ugyanazt a jelszót használja. Szinkronizáljon a terepmunka előtt és után, és egy ügyön egyszerre csak egy telefonon dolgozzanak.",
+"Choose a password of at least 10 characters and keep it safe. Without it the files on Drive cannot be opened, not even by us.": "Válasszon egy legalább 10 karakteres jelszót, és őrizze meg gondosan. Enélkül a Drive-on lévő fájlokat senki sem tudja megnyitni, mi sem.",
+"Password for Drive": "Jelszó a Drive-hoz",
+"Enter the password that was chosen on the first phone.": "Írja be az első telefonon választott jelszót."
 }
