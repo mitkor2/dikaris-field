@@ -10,7 +10,10 @@ export const settings = new Proxy({}, {
 // are in js/lang/<code>.json, keyed by the English text.
 export const LANGS = { en: 'English', sq: 'Shqip', be: 'Беларуская', bs: 'Bosanski', bg: 'Български', ca: 'Català', cs: 'Čeština', da: 'Dansk', de: 'Deutsch', et: 'Eesti', el: 'Ελληνικά', es: 'Español', fr: 'Français', ga: 'Gaeilge', hr: 'Hrvatski', is: 'Íslenska', it: 'Italiano', lv: 'Latviešu', lb: 'Lëtzebuergesch', lt: 'Lietuvių', hu: 'Magyar', mk: 'Македонски', mt: 'Malti', nl: 'Nederlands', nb: 'Norsk', pl: 'Polski', pt: 'Português', ro: 'Română', ru: 'Русский', sr: 'Српски', sk: 'Slovenčina', sl: 'Slovenščina', fi: 'Suomi', sv: 'Svenska', tr: 'Türkçe', uk: 'Українська' };
 let dict = {};
-export const lang = () => settings.lang in LANGS ? settings.lang : 'en';
+// A Dutch official report is made in Dutch, whatever the language of the app.
+let forced = null;
+export const inLanguage = async (l, f) => { forced = l; try { return await f(); } finally { forced = null; } };
+export const lang = () => forced || (settings.lang in LANGS ? settings.lang : 'en');
 export async function loadLang() {
   const l = lang(); document.documentElement.lang = l; dict = {};
   if (l !== 'en' && l !== 'nl') try { dict = await (await fetch(`js/lang/${l}.json`)).json(); } catch (e) { console.warn('language not loaded', l, e); }
@@ -26,6 +29,8 @@ export const coord = p => `${Number(p.lat).toFixed(6)}, ${Number(p.lon).toFixed(
 export const cardinal = d => L('N,NO,O,ZO,Z,ZW,W,NW', 'N,NE,E,SE,S,SW,W,NW').split(',')[Math.round(d / 45) % 8];
 export const degs = d => String(Math.round(d) % 360).padStart(3, '0') + '°';
 
+export const uidShort = p => p + '-' + crypto.randomUUID().slice(0, 8).toUpperCase();
+
 // Thin line icons with one gold accent (.a), after the icons on dikaris.nl
 const I = {
   evidence: '<path d="M5 20 9.5 6h5L19 20z"/><path class="a" d="M10.5 11 12 10v6"/>',
@@ -38,6 +43,8 @@ const I = {
   list: '<path d="M9 6h12M9 12h12M9 18h12"/><path class="a" d="M4 6h1M4 12h1M4 18h1"/>',
   file: '<path d="M5 3h10l4 4v14H5z"/><path class="a" d="m9 13 2.2 2.2L15.5 11"/>',
   gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle class="a" cx="15" cy="7" r="2"/><circle class="a" cx="9" cy="17" r="2"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path class="a" d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', video: '<rect x="3" y="6" width="12" height="12"/><path class="a" d="m15 10.5 6-3.5v10l-6-3.5"/>',
+  book: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/><path class="a" d="M14.5 8.5h3M14.5 12h3"/>', ar: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path class="a" d="M12 12v9M12 12 4 7.5M12 12l8-4.5"/>', org: '<path d="M4 21V7l8-4 8 4v14z"/><path class="a" d="M9 21v-5h6v5M9 10h1M14 10h1"/>',
   more: '<circle class="a" cx="12" cy="5" r="1.4"/><circle class="a" cx="12" cy="12" r="1.4"/><circle class="a" cx="12" cy="19" r="1.4"/>',
   edit: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path class="a" d="m13.5 6.5 4 4"/>', share: '<path d="M5 11v10h14V11"/><path class="a" d="M12 15V3m-4 4 4-4 4 4"/>',
   trash: '<path d="M5 7l1 14h12l1-14M9 7V3h6v4"/><path class="a" d="M3 7h18"/>', lock: '<path d="M5 11h14v10H5z"/><path class="a" d="M8 11V8a4 4 0 0 1 8 0v3"/>',

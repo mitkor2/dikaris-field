@@ -3,6 +3,7 @@ import { $, L, settings, esc, gpsDist, num, toast, ask, sheet, lang } from './ui
 import { gps, compass, tracker } from './sensors.js';
 import { destination, stackIndex } from './geo.js';
 import { segments } from './export.js';
+import { markerColor, trackColor } from './config.js';
 
 const PDOK = 'Kaart: <a href="https://www.pdok.nl" target="_blank" rel="noopener">PDOK / Kadaster</a>';
 const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -26,21 +27,23 @@ export function createMap(el, { items, onpick, center }) {
   const live = items.filter(i => !i.withdrawn), pts = live.flatMap(i => [i.pos, i.dist?.a, i.dist?.b, ...(i.pts || [])]).filter(Boolean), ll = p => [p.lat, p.lon];
   const first = center || pts[0] || gps.last; // The Dutch layers are empty abroad: fall back to the world map there.
   const usable = p => settings.layer in LAYERS && !(LAYERS[settings.layer].nl && p && !inNL(p)) ? settings.layer : 'osm'; setLayer(usable(first));
+  // Dark and white edges keep a line readable on a light map as well as on dark satellite images.
+  const cased = (g, c, w = 4) => [[w + 5, '#fff'], [w + 3, '#0D1D2C'], [w, c]].map(([weight, color]) => Lf.polyline(g, { color, weight }).addTo(m));
   for (const i of live) {
     const pick = o => o.on('click', () => onpick?.(i));
-    if (i.pts) segments(i.pts).forEach(s => pick(Lf.polyline(s.map(ll), { color: '#3D4C36', weight: 5, dashArray: '1 9' })).addTo(m));
+    if (i.pts) segments(i.pts).forEach(s => cased(s.map(ll), trackColor()).forEach(pick));
     if (i.dist?.a) { const g = [ll(i.dist.a), ll(i.dist.b)]; Lf.polyline(g, { color: '#fff', weight: 6, opacity: .8, interactive: false }).addTo(m); pick(Lf.polyline(g, { color: '#0D1D2C', weight: 2.5 })).bindTooltip(gpsDist(i.dist.m), { permanent: true, direction: 'bottom', offset: [0, 16], className: 'tip' }).addTo(m); }
     if (!i.pos) continue;
-    if (i.heading) { const e = destination(i.pos, i.heading.true, i.type === 'bearing' ? 150 : 25); Lf.polyline([ll(i.pos), ll(e)], { color: '#E8B625', weight: 3, interactive: false }).addTo(m); Lf.circleMarker(ll(e), { radius: 4, color: '#E8B625', fillOpacity: 1, interactive: false }).addTo(m); }
-    if (i.type === 'evidence' && i.pos.acc) Lf.circle(ll(i.pos), { radius: i.pos.acc, color: '#0D1D2C', weight: 1, opacity: .35, fillColor: '#E8B625', fillOpacity: .12, interactive: false }).addTo(m);
+    if (i.heading) { const e = destination(i.pos, i.heading.true, i.type === 'bearing' ? 150 : 25); cased([ll(i.pos), ll(e)], markerColor(), 3); Lf.circleMarker(ll(e), { radius: 5, color: '#0D1D2C', weight: 2, fillColor: markerColor(), fillOpacity: 1, interactive: false }).addTo(m); }
+    if (i.type === 'evidence' && i.pos.acc) Lf.circle(ll(i.pos), { radius: i.pos.acc, color: markerColor(), weight: 2, opacity: .9, fillColor: markerColor(), fillOpacity: .15, interactive: false }).addTo(m);
     const mk = pick(Lf.marker(ll(i.pos), { icon: Lf.divIcon({ className: 'pin', html: `<span class="no ${esc(i.type)}">${esc(i.no)}</span>`, iconSize: [34, 34], iconAnchor: [17 - 30 * stackIndex(live, i), 17] }), title: `${i.no} ${i.title || ''}`, keyboard: true })).addTo(m);
     if (i.tag) mk.bindTooltip(esc(i.tag), { permanent: true, direction: 'bottom', offset: [0, 16], className: 'tip' });
   }
   const fit = () => { if (pts.length > 1) m.fitBounds(pts.map(ll), { padding: [50, 50], maxZoom: 18, animate: false }); else if (first) m.setView(ll(first), 17); else m.setView([51, 12], 4); };
   if (center) m.setView(ll(center), 18); else fit();
   // own position, heading and running track
-  let dot, ring, auto = !first; const track = Lf.polyline([], { color: '#E8B625', weight: 5 }).addTo(m);
-  const drawTrack = s => track.setLatLngs(s ? segments(s.pts).map(x => x.map(ll)) : []); drawTrack(tracker.state); offs.push(tracker.on(drawTrack));
+  let dot, ring, auto = !first; const track = cased([], trackColor());
+  const drawTrack = s => track.forEach(t => t.setLatLngs(s ? segments(s.pts).map(x => x.map(ll)) : [])); drawTrack(tracker.state); offs.push(tracker.on(drawTrack));
   const here = p => {
     if (!p) return;
     if (!dot) { ring = Lf.circle(ll(p), { radius: p.acc, color: '#122E4A', weight: 1, fillOpacity: .1, interactive: false }).addTo(m); dot = Lf.marker(ll(p), { icon: Lf.divIcon({ className: 'me', html: '<i></i>', iconSize: [22, 22] }), interactive: false, zIndexOffset: -100 }).addTo(m); }

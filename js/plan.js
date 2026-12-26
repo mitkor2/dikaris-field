@@ -4,6 +4,7 @@ import { L, gpsDist, settings } from './ui.js';
 import { stackIndex } from './geo.js';
 import { segments } from './export.js';
 import { LAYERS, inNL } from './map.js';
+import { markerColor, trackColor, inkOn } from './config.js';
 
 // Set when the last plan misses map tiles, so the screen that made the report can say so.
 export let mapWarning = '';
@@ -42,9 +43,9 @@ export async function sitePlan(items) {
   const credit = img ? layer.attr.replace(/<[^>]*>/g, '').replace(/&copy;/g, '©') : '', halo = 'stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"';
   return `<svg class="plan" viewBox="0 0 ${W} ${H}" role="img" aria-label="${L('Situatieschets', 'Site plan')}">
     ${img ? `<image href="${img}" width="${W}" height="${H}"/>` : ''}
-    ${live.filter(i => i.pts).flatMap(i => segments(i.pts)).map(s => { const d = s.map(p => P(p).join()).join(' '); return `<polyline points="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-opacity=".85"/><polyline points="${d}" fill="none" stroke="#3D4C36" stroke-width="3" stroke-dasharray="6 4"/>`; }).join('')}
+    ${live.filter(i => i.pts).flatMap(i => segments(i.pts)).map(s => { const d = s.map(p => P(p).join()).join(' '); return `<polyline points="${d}" fill="none" stroke="#fff" stroke-width="7"/><polyline points="${d}" fill="none" stroke="#0D1D2C" stroke-width="5"/><polyline points="${d}" fill="none" stroke="${trackColor()}" stroke-width="3"/>`; }).join('')}
     ${live.filter(i => i.dist?.a).map(i => { const [a, b] = [P(i.dist.a), P(i.dist.b)], l = `x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"`; return `<line ${l} stroke="#fff" stroke-width="5" stroke-opacity=".85"/><line ${l} stroke="#0D1D2C" stroke-width="2"/><text x="${(+a[0] + +b[0]) / 2}" y="${(+a[1] + +b[1]) / 2 + 20}" text-anchor="middle" font-weight="600" ${halo}>${gpsDist(i.dist.m)}</text>`; }).join('')}
-    ${live.filter(i => i.pos).map(i => { const [x1, y] = P(i.pos), x = +x1 + 24 * stackIndex(live, i); return `<rect x="${x - 11}" y="${y - 11}" width="22" height="22" fill="#E8B625" stroke="#0D1D2C" stroke-width="1.5"/><text x="${x}" y="${+y + 4.5}" text-anchor="middle" font-weight="600">${i.no}</text>`; }).join('')}
+    ${live.filter(i => i.pos).map(i => { const [x1, y] = P(i.pos), x = +x1 + 24 * stackIndex(live, i); return `<rect x="${x - 13}" y="${y - 13}" width="26" height="26" fill="#fff"/><rect x="${x - 11}" y="${y - 11}" width="22" height="22" fill="${markerColor()}" stroke="#0D1D2C" stroke-width="1.5"/><text x="${x}" y="${+y + 4.5}" text-anchor="middle" font-weight="600" fill="${inkOn(markerColor())}">${i.no}</text>`; }).join('')}
     <rect x="10" y="${H - 42}" width="${nice * px + 20}" height="32" fill="#fff" fill-opacity=".85"/><path d="M20 ${H - 24}v6h${nice * px}v-6" fill="none" stroke="#0D1D2C" stroke-width="1.5"/><text x="20" y="${H - 28}">${gpsDist(nice)}</text>
     <rect x="${W - 42}" y="10" width="32" height="56" fill="#fff" fill-opacity=".85"/><path d="M${W - 26} 46V16m-6 8 6-8 6 8" fill="none" stroke="#0D1D2C" stroke-width="1.5"/><text x="${W - 26}" y="61" text-anchor="middle">N</text>
     ${credit ? `<text x="${W - 6}" y="${H - 6}" text-anchor="end" font-size="9" ${halo}>${credit}</text>` : ''}</svg>`;

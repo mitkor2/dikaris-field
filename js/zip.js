@@ -1,4 +1,4 @@
-// Minimal ZIP writer/reader (store only: photos are already compressed).
+// Minimal ZIP writer/reader (writes uncompressed: photos already are; reads compressed files too, for Word templates).
 const T = new Uint32Array(256).map((_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
 export function crc32(u8) { let c = ~0; for (let i = 0; i < u8.length; i++) c = T[(c ^ u8[i]) & 255] ^ (c >>> 8); return ~c >>> 0; }
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -27,6 +27,13 @@ export async function makeZip(files, date = new Date()) {
   e.setUint32(12, size, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
 }
+// Stops at the size the file announces, so a tiny file cannot unpack into something huge.
+async function inflate(u8, full) {
+  if (full > 200e6) throw new Error('ZIP entry too large');
+  const r = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), out = new Uint8Array(full); let n = 0;
+  for (let c; !(c = await r.read()).done;) { if (n + c.value.length > full) throw new Error('Damaged ZIP'); out.set(c.value, n); n += c.value.length; }
+  if (n !== full) throw new Error('Damaged ZIP'); return out;
+}
 export async function readZip(blob) {
   const u8 = new Uint8Array(await blob.arrayBuffer()), v = new DataView(u8.buffer), out = new Map();
   let e = u8.length - 22;
@@ -35,11 +42,12 @@ export async function readZip(blob) {
   let p = v.getUint32(e + 16, true);
   for (let i = v.getUint16(e + 10, true); i > 0; i--) {
     if (v.getUint32(p, true) !== 0x02014b50) throw new Error('Damaged ZIP');
-    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true), off = v.getUint32(p + 42, true);
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), full = v.getUint32(p + 24, true), n = v.getUint16(p + 28, true), off = v.getUint32(p + 42, true);
     const name = dec.decode(u8.subarray(p + 46, p + 46 + n));
-    if (method !== 0) throw new Error('Repacked ZIP: use the original export file');
-    const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), data = u8.slice(start, start + size);
-    if (data.length !== size || crc32(data) !== v.getUint32(p + 16, true)) throw new Error('Damaged file: ' + name);
+    if (method !== 0 && method !== 8) throw new Error('Unsupported ZIP compression');
+    const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true); let data = u8.slice(start, start + size);
+    if (method === 8) data = await inflate(data, full);
+    if (data.length !== full || crc32(data) !== v.getUint32(p + 16, true)) throw new Error('Damaged file: ' + name);
     out.set(name, data);
     p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
   }
