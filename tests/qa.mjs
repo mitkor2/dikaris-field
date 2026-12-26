@@ -96,7 +96,7 @@ const S = {
     // whole case protocol
     await p.goto(URL0 + `#/c/${id}/file`); await p.click('#cp'); await p.waitForSelector('dialog .pbox'); t.ok('general protocol', (await p.innerText('dialog')).includes('DF-P-000')); await p.click('dialog label:has([value=yes])'); await p.click('dialog [data-v="1"]'); await t.gone(); await p.waitForFunction(() => document.body.innerText.includes('DF-P-000')); t.ok('stored with the case', (await t.verify(id)).kase.protocol.followed === 'yes' && (await t.verify(id)).ok);
     // settings file to another phone
-    const f = await t.save(async () => { await p.goto(URL0 + '#/org'); await p.click('#ox'); }), u = await phone('library-2'); await u.p.goto(URL0 + '#/org'); await u.file(() => u.p.click('#oi'), f); await u.p.click('dialog button[value=ok]'); await u.p.goto(URL0 + '#/library'); await u.p.waitForSelector('#q'); t.ok('settings file carries protocols', await u.has('Our tyre protocol')); t.errors.push(...u.errors);
+    const f = await t.save(async () => { await p.goto(URL0 + '#/org'); await p.click('#ox'); }), u = await phone('library-2'); await u.p.goto(URL0 + '#/org'); await u.file(() => u.p.click('#oi'), f); await u.p.click('dialog button[value=ok]'); await u.p.waitForFunction(() => document.querySelector('#toast').textContent.includes('Saved')); await u.p.goto(URL0 + '#/library'); await u.p.waitForSelector('#q'); t.ok('settings file carries protocols', await u.has('Our tyre protocol')); t.errors.push(...u.errors);
     return t;
   },
   async word() {
